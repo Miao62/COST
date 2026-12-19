@@ -10,6 +10,9 @@
     return node
   }
   const styles = `
+    .tools .desktop-launch{color:#b6c8dc;font-size:14px;min-height:34px;padding:0 7px}
+    @media(max-width:1420px){.tools:has(.desktop-launch) .replay span{display:none}}
+    @media(max-width:1100px){.tools .desktop-launch{display:none}}
     .desktop-lessons{margin:18px 0 12px;padding:0;border-block:1px solid var(--line)}
     .desktop-lessons summary{cursor:pointer;color:var(--accent);font-size:15px;padding:12px 0;line-height:1.5}
     .desktop-lessons summary:hover{color:var(--ink)}
@@ -106,6 +109,7 @@
   function onDialog() {
     const dialog = find('#app > dialog')
     if (!dialog) return
+    if (dialog.classList.contains('modal-unsaved')) openLessons=false
     if (dialog.classList.contains('modal-library')) attachLessons(dialog)
     if (dialog.classList.contains('modal-keys') && !dialog.querySelector('.desktop-key')) {
       const anchor = dialog.querySelector('.modal-title')
@@ -123,6 +127,24 @@
     document.head.append(element('style','',styles))
     const library = find('.tools [aria-label="存档与导入"]')
     if (library) library.title = '我的实验 · Ctrl S　课堂练习 · Ctrl O'
+    const launchLessons = () => {
+      const modal = find('dialog[open]')
+      const panel = find('.desktop-lessons')
+      if (panel) showLessons(panel)
+      else if (!modal && library) {
+        if(document.activeElement?.matches('input,textarea,select')) document.activeElement.blur()
+        openLessons = true
+        library.click()
+      }
+    }
+    if(library) {
+      const lessonsButton = element('button','desktop-launch','课堂练习')
+      lessonsButton.type='button'
+      lessonsButton.title='打开 12 份课堂练习 · Ctrl O'
+      lessonsButton.setAttribute('aria-keyshortcuts','Control+O')
+      lessonsButton.addEventListener('click',launchLessons)
+      library.after(lessonsButton)
+    }
     const screen = find('.screen-btn')
     if(screen) screen.title = '切换全屏 · F11'
     // Observe only dialog mounts, never individual frame updates or the graph.
@@ -142,14 +164,7 @@
       }
       if (e.ctrlKey && e.key.toLowerCase()==='o') {
         e.preventDefault()
-        const modal = find('dialog[open]')
-        const panel = find('.desktop-lessons')
-        if (panel) showLessons(panel)
-        else if (!modal && library) {
-          document.activeElement?.blur()
-          openLessons = true
-          library.click()
-        }
+        launchLessons()
       }
     },true)
     return true

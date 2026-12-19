@@ -251,13 +251,17 @@ function ManualGantt(props:BoardProps & {data:SchedulingData}){
   if(!input.length) return <div className="or-board">没有可派遣的实体。请在负载中填写至少一行。</div>
   return <div className="or-board" data-testid="os-gantt-manual">
     <div className="or-line or-wide">
-      <span>画一段甘特图　<span className="or-t">{now} {unit}</span></span>
+      <span>画一段甘特图　已画到 <span className="or-t">{now} {unit}</span></span>
       <div className="or-line">
         <button onClick={()=>edit(drawing.slice(0,-1))} disabled={!drawing.length}>撤掉上一段</button>
         <button onClick={()=>edit([],'从 t = 0 开始。')} aria-label="清空自己的答案">清空</button>
         <button onClick={()=>{patch({ink:'demo',paint:'',mark:''},Math.min(2,out.slices.length-1));setMessage({bad:false,text:'回到示范步骤。'})}}>示范两步</button>
       </div>
     </div>
+    {props.frame.tick>now&&<div className="or-line or-help">
+      <span>TRACE 已到 {props.frame.tick} {unit}，下一段仍从 {now} {unit} 开始。</span>
+      <button onClick={()=>props.seek(atCursor(out,now))}>回到绘图处</button>
+    </div>}
     {props.data.example==='05.1'&&<div className="or-line">
       <span className="or-help">同一负载重新作图</span>
       {['FCFS','SJF','SRTF'].map(k=><button key={k} aria-pressed={rules.policy===k} onClick={()=>{if(rules.policy!==k)patch({policy:k,ink:'',paint:'',mark:''},0)}}>{k}</button>)}

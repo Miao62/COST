@@ -20,7 +20,7 @@ export function useViewport(){
  }
  function drag(e:PointerEvent<HTMLDivElement>){
    const select=boxing||e.shiftKey
-   if(e.button!==0||(!select&&(zoom<=1||e.pointerType==='touch'||(e.target as Element).closest('button,textarea,input,select,[draggable=true],[role=button],[role=slider],a,summary'))))return
+   if(e.button!==0||(!select&&(zoom<=1||e.pointerType==='touch'||(e.target as Element).closest('button,textarea,input,select,[draggable=true],[role=button],[role=slider],[data-handle],[data-rail],a,summary'))))return
    const el=e.currentTarget,r=el.getBoundingClientRect()
    const left=el.scrollLeft,top=el.scrollTop,x0=e.clientX,y0=e.clientY
    if(x0-r.left>=el.clientWidth||y0-r.top>=el.clientHeight)return

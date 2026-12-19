@@ -181,12 +181,12 @@ function PageEntry({props,data}:{props:BoardProps,data:PageRun}) {
         changed[j]=String(next.page)
         setSlots(changed); setTarget(j)
       }}>槽 {j} ↓</button>
-      <input aria-label={'下一列槽 '+j} placeholder="–" value={v} onChange={e=>setSlots(slots.map((x,i)=>j===i?e.target.value:x))}/>
+      <input form="page-entry" aria-label={'下一列槽 '+j} placeholder="–" value={v} onChange={e=>setSlots(slots.map((x,i)=>j===i?e.target.value:x))}/>
     </div>)}</div>
-    <div className="om-action-line">
-      <label>{metaLabel(policy)}<input className="om-meta-input" aria-label="下一列策略状态" placeholder="空格分隔" value={meta} onChange={e=>setMeta(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')submit()}}/></label>
-      <button className="om-submit" onClick={submit}>核对这一列</button>
-    </div>
+    <form id="page-entry" className="om-action-line" onSubmit={e=>{e.preventDefault();submit()}}>
+      <label>{metaLabel(policy)}<input className="om-meta-input" aria-label="下一列策略状态" placeholder="空格分隔" value={meta} onChange={e=>setMeta(e.target.value)}/></label>
+      <button className="om-submit" type="submit">核对这一列</button>
+    </form>
     {feedback&&<div className="om-warning" role="status">{feedback}</div>}
   </section>
 }

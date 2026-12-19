@@ -212,6 +212,15 @@ sealed class Probe : LabWindow {
         } else {
             await Await("joint cold FCFS","at('OS-A',5) && active().now.params.policy==='FCFS' && active().now.params.cache==='cold'");
             await Snapshot("joint");
+            await Await("classroom shortcut visible","q('.tools .desktop-launch')?.offsetWidth>0 && q('.tools').getBoundingClientRect().left>q('nav').getBoundingClientRect().right");
+            await JS("q('.desktop-launch').click()");
+            await Await("direct classroom entry","q('.desktop-lessons[open]') && all('[data-lesson]').length===12");
+            await JS("click('关闭')");
+            await Await("classroom cancels without changing work","!q('dialog') && at('OS-A',5) && !active().pin");
+            await JS("key('t')");
+            await Await("folded trace retains transport","q('.trace.folded .trcontrols').offsetHeight>0 && q('.trace .tracks').offsetHeight===0 && at('OS-A',5)");
+            await JS("key('Escape')");
+            await Await("restore trace with Escape","q('.trace .tracks').offsetHeight>0 && at('OS-A',5)");
             await JS("q('[data-tab=co]').click()");
             await Await("CO H1 cycle 4","at('CO-6F',4)");
             await Snapshot("co");

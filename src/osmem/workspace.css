@@ -198,6 +198,16 @@
 .om-ring.om-ring-dense button {min-width:22px;min-height:22px;width:25px;height:25px;padding:1px;font-size:12px}
 .om-pages .om-manual .om-action-line>label {flex-wrap:nowrap;min-width:0}
 .om-pages .om-manual .om-action-line>label input {width:184px}
+/* Keep slot entries and the queue check on a single baseline where space permits. */
+@media(min-width:1001px) and (max-height:750px){
+ .om-pages .om-manual:has(#page-entry){display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center}
+ .om-pages .om-manual:has(#page-entry)>:is(div:first-child,.om-warning){flex-basis:100%}
+ .om-pages .om-manual .om-page-inputs{margin:0}
+ .om-pages .om-manual .om-slot-entry input{width:46px;padding-inline:4px}
+ .om-pages .om-manual #page-entry label input{width:clamp(110px,11vw,175px);padding-inline:6px}
+ .om-pages .om-manual #page-entry label{gap:4px}
+ .om-pages .om-manual:has(#page-entry) button{padding-inline:7px}
+}
 .om-swap-slots button:disabled {opacity:.7}
 @media(max-height:820px){
  .om-disc {max-height:21vh}

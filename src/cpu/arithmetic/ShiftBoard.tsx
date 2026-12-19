@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { BoardProps, Frame, Lab, Params, Run } from '../../core/types'
 import { ask, choice, cpuLab, jump, metric, preset, text } from '../common'
 import { askVector, binary, bit, fixed, signed, smallFixed, toggleBit, variant, wordText } from './bits'
@@ -10,6 +10,41 @@ const canShift = (p: Params) => !['round', 'sign', 'zero'].includes(p.mode)
 const isBarrel = (p: Params) => p.mode === 'barrel'
 const promptNames = { right: '右移', left: '左移' }
 const hue = (n: number) => n ? '#e9be7e' : '#7191ae'
+
+/** Windows may hide the scrollbar. Give the two ends of a long word
+ * explicit targets, without moving the rest of the board or its timeline. */
+function ShiftWindow({ children }: { children: ReactNode }) {
+  const view = useRef<HTMLDivElement>(null)
+  const [offset, setOffset] = useState(0)
+  const [limit, setLimit] = useState(0)
+  useLayoutEffect(() => {
+    const el = view.current!
+    const measure = () => {
+      setLimit(el.scrollWidth - el.clientWidth)
+      setOffset(el.scrollLeft)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    observer.observe(el.firstElementChild!)
+    measure()
+    return () => observer.disconnect()
+  }, [])
+  function move(left: number) {
+    view.current!.scrollLeft = left
+    setOffset(view.current!.scrollLeft)
+  }
+  return <div className="ca-shift-window">
+    {limit > 0 && <div className="ca-shift-pan">
+      <button className="cpu-ins" onClick={() => move(0)}>← 高位</button>
+      <input type="range" min={0} max={100} value={Math.round(offset * 100 / limit)}
+        aria-label="左右查看移位连线" onChange={e => move(limit * Number(e.target.value) / 100)}/>
+      <button className="cpu-ins" onClick={() => move(limit)}>低位 →</button>
+    </div>}
+    <div ref={view} className="ca-shift-scroll" onScroll={e => setOffset(e.currentTarget.scrollLeft)}>
+      {children}
+    </div>
+  </div>
+}
 
 function StepWires({ model: r, f, hidden }: { model: Model; f: ShiftStep; hidden: boolean }) {
   const w = r.width
@@ -23,7 +58,9 @@ function StepWires({ model: r, f, hidden }: { model: Model; f: ShiftStep; hidden
   const outX = r.right ? total - 26 : 26
   const inX = r.right ? 26 : total - 26
   const indices = Array.from({ length: w }, (_, i) => w - i - 1)
-  return <svg className="ca-wire ca-shift-wire" viewBox={`0 0 ${total} 185`} aria-label="本步各位的数据传送路径">
+  return <ShiftWindow>
+    <svg className="ca-wire ca-shift-wire" viewBox={`0 0 ${total} 185`} style={{ minWidth: Math.ceil(total * 12 / 13) }}
+      aria-label="本步各位的数据传送路径">
     <g textAnchor="middle">
       {indices.map(i => {
         const target = f.fixedSign && i === w - 1 ? i : i + (r.right ? -1 : 1)
@@ -51,7 +88,8 @@ function StepWires({ model: r, f, hidden }: { model: Model; f: ShiftStep; hidden
         {r.mode === 'through' ? '下一拍经过 C' : r.mode === 'rotate' ? '同拍回到输入' : '出位丢弃'}
       </text>
     </g>
-  </svg>
+    </svg>
+  </ShiftWindow>
 }
 
 /** 从指定输出位逆向沿每级当前选择追踪，遇零填充停止。 */

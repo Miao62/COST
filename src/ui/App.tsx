@@ -1,5 +1,5 @@
-import {Component,useCallback,useEffect,useMemo,useRef,useState,type ReactNode,type PointerEvent as ReactPointer,type CSSProperties} from 'react'
-import {Search,SlidersHorizontal,ChevronDown,Info,Keyboard,Undo2,Redo2,FolderOpen,RotateCcw,Maximize,History as Replay,Layers,Grid2X2,Route,Scan,Plus,Minus,ArrowLeft,GitBranch,Waypoints,FilePenLine,SquareTerminal,Minimize} from 'lucide-react'
+import {Component,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode,type PointerEvent as ReactPointer,type CSSProperties} from 'react'
+import {Search,SlidersHorizontal,ChevronDown,Info,Keyboard,Undo2,Redo2,FolderOpen,RotateCcw,Maximize,History as Replay,Layers,Grid2X2,Route,Plus,Minus,ArrowLeft,GitBranch,Waypoints,FilePenLine,SquareTerminal,Minimize} from 'lucide-react'
 import brand from '../../assets/brand.svg'
 import mark from '../../assets/cost-icon.png'
 import type {ReadingTarget} from '../core/readings'
@@ -77,6 +77,13 @@ export function App(){
    return ()=>{release();window.removeEventListener('pointerup',release);window.removeEventListener('pointercancel',release);window.removeEventListener('blur',release)}
  },[id])
  const [playing,play]=useState(false),[speed,setSpeed]=useState(1),[dialog,dialogSet]=useState(''),[error,warn]=useState('')
+ const [allowPrevious,allow]=useState(false)
+ const [revision,refreshFields]=useState(0)
+ const [folded,fold]=useState(false)
+ const lastTrigger=useRef<HTMLElement|SVGElement|null>(null)
+ const nextHeading=useRef(false)
+ const heading=useRef<HTMLHeadingElement>(null)
+ const rememberedBytes=useRef<{params:Params;cursor:number;focus:string}|undefined>(undefined)
  const [badInput,setBadInput]=useState<Params>(),[library,books]=useState<Named[]>(()=>{
    const old=load<Named[]>('books',[])
    return Array.isArray(old)?old.filter(i=>i?.snapshot&&ids(i.snapshot.id)&&typeof i.name==='string'&&typeof i.date==='string'):[]
@@ -100,8 +107,22 @@ export function App(){
  const introDone=useCallback(()=>{showIntro(false);save('seen',true)},[])
  function toast(v:string){tell(v);clearTimeout(pending.current);pending.current=window.setTimeout(()=>tell(''),3600)}
  function pause(){play(false);target.current=undefined}
- function open(k:string,reading?:ReadingTarget){pause();inspectReading(reading);dialogSet(k)}
- function close(){dialogSet('');preview(undefined)}
+ function rememberTrigger(){
+   const el=document.activeElement
+   if(!dialog&&(el instanceof HTMLElement||el instanceof SVGElement)&&el!==document.body)lastTrigger.current=el
+ }
+ function open(k:string,reading?:ReadingTarget){pause();rememberTrigger();allow(false);inspectReading(reading);dialogSet(k)}
+ function close(){dialogSet('');preview(undefined);allow(false)}
+ useLayoutEffect(()=>{
+   if(dialog)return
+   const target=lastTrigger.current
+   if(nextHeading.current)heading.current?.focus({preventScroll:true})
+   else if(target?.isConnected)target.focus({preventScroll:true})
+   nextHeading.current=false
+   lastTrigger.current=null
+ },[dialog,id])
+ function rejectDraft(draft:Params,problem:string){setBadInput(draft);warn(problem)}
+ function discardDraft(){setBadInput(undefined);warn('');refreshFields(n=>n+1)}
  function update(change:(h:History)=>History,key=id){setSessions(old=>({...old,[key]:change(old[key]??restoreSession(key))}))}
  function apply(change:(s:Snapshot)=>Snapshot,undo=false){update(h=>{const now=change(h.now);return undo?edit(h,now):{...h,now}})}
  function undo(forwards=false){pause();warn('');setBadInput(undefined);update(forwards?forward:back)}
@@ -112,6 +133,22 @@ export function App(){
    if(manual&&i>s.revealed+1){toast('手算时请先完成当前一步。');return}
    if(manual&&i>=run.frames.length){toast('已到本次推演的最后一步。');return}
    setCursor(i)
+ }
+ // Controls may revisit earlier work. New steps require a checked answer or an
+ // explicit reveal. Boards that validate and advance in one action still use seek.
+ const needsAnswer=manual&&cursor===s.revealed&&!!frame.question&&!last?.reveal&&!s.attempts.findLast(a=>a.cursor===cursor&&a.board)?.ok
+ function move(i:number){
+   if(needsAnswer&&i>s.revealed){pause();toast('请先作答，或点「揭示一步」查看依据。');return}
+   seek(i)
+ }
+ function switchCopyView(){
+   if(s.focus.startsWith('syscalls')){
+     const saved=rememberedBytes.current
+     select(saved?.params===p&&saved.cursor===cursor?saved.focus:'')
+   }else{
+     rememberedBytes.current={params:p,cursor,focus:s.focus.startsWith('picked:')?s.focus:''}
+     select('syscalls')
+   }
  }
  function stepInstruction(direction:-1|1){
    const stop=commitIndex(run.frames,cursor,direction)
@@ -175,10 +212,12 @@ export function App(){
      update(h=>edit(start??h,now,fixed??null))
      close();warn('');setBadInput(undefined)
      if(!forcePin)tell('')
-   }catch(e){warn(errorMessage(e));setBadInput(params)}
+   }catch(e){rejectDraft(params,errorMessage(e))}
  }
  function navigate(key:string,snapshot?:Snapshot,reference?:Snapshot){
    if(!ids(key)){toast('未能找到实验 '+key);return}
+   nextHeading.current=!!dialog||key!==id
+   rememberedBytes.current=undefined
    pause();close();fit();warn('');tell('');setBadInput(undefined)
    setSessions(old=>{
      const prev=old[key]??restoreSession(key)
@@ -260,18 +299,21 @@ export function App(){
      const ctrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase()
      if(ctrl&&!e.altKey&&['k','s'].includes(k)){
        e.preventDefault()
+       rememberTrigger()
        if(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable=true]'))e.target.blur()
        open(k==='s'?'library':'directory');return
      }
      if(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable=true]'))return
      if(e.defaultPrevented||e.altKey)return
      if(k==='escape'&&boxing){aim(false);return}
+     if(k==='escape'&&folded){fold(false);return}
+     if(!ctrl&&!e.shiftKey&&k==='t'){e.preventDefault();fold(v=>!v);return}
      if(e.target instanceof HTMLElement&&e.target.closest('button')&&(k===' '||k==='enter'))return
      let action:(()=>void)|undefined
      if(ctrl)action=({z:()=>undo(e.shiftKey),y:()=>undo(true)} as Record<string,()=>void>)[k]
      else if(e.shiftKey&&!manual&&(k==='arrowleft'||k==='arrowright')&&run.frames.some(f=>f.tags?.includes('指令提交')))action=()=>stepInstruction(k==='arrowleft'?-1:1)
      else if(!manual&&k==='f')action=()=>open('flag')
-     else action=({arrowleft:()=>seek(cursor-1),arrowright:()=>seek(cursor+1),home:()=>seek(0),end:()=>seek(manual?s.revealed:run.frames.length-1),
+     else action=({arrowleft:()=>move(cursor-1),arrowright:()=>move(cursor+1),home:()=>move(0),end:()=>move(manual?s.revealed:run.frames.length-1),
        ' ':togglePlay,'?':()=>open('keys'),'1':()=>go(locationState.joint),'2':()=>go(locationState.co),'3':()=>go(locationState.os),
        r:reset,e:()=>open('edit'),a:compareNow,'/':()=>open('directory'),escape:()=>select('')} as Record<string,()=>void>)[k]
      if(action){e.preventDefault();action()}
@@ -289,6 +331,7 @@ export function App(){
    preview(t);open('transfer')
  },revealed:!!last?.reveal,attempt:last?.value,compare:manual?undefined:prior}
  const [title,sub]=drawTitle(b)
+ const unsaved=dialog==='library'&&badInput&&!allowPrevious
  const hasTransfer=!!(run.transfers?.length||frame.transfers?.length)
  const pageClass=primary?'primary-page':'regular-page'
  const layer=s.focus.startsWith('byte:')?'byte':s.focus==='file'?'file':s.focus==='verify'?'verify':'overview'
@@ -298,7 +341,7 @@ export function App(){
  <div id="app" onPointerDownCapture={e=>{slider.current=e.target instanceof HTMLInputElement&&e.target.type==='range'?h:null}} data-lab={tab} data-id={id} data-mode={s.mode} className={pageClass+(playing?' playing':'')} style={asideWidth?{'--aside':asideWidth+'px'} as CSSProperties:undefined}>
    <header>
     <div className="branding"><div className="brand"><img alt="" className="brand-mark" src={mark}/><img alt="COS(T)" className="brand-type" src={brand}/></div>
-      <i className="sep"/><button className="catalog-open" aria-label="实验目录" title="实验目录 · Ctrl K" onClick={()=>open('directory')}><Search size={16}/><span>实验目录</span><ChevronDown size={13}/></button>
+      <i className="sep"/><button className="catalog-open" aria-label="实验目录" title="实验目录 · Ctrl K" onClick={()=>open('directory')}><Search size={16}/><span>实验目录</span><kbd>Ctrl K</kbd><ChevronDown size={13}/></button>
     </div>
     <nav aria-label="工作台切换">{tabs.map(t=><button key={t} data-tab={t} aria-pressed={tab===t} onClick={()=>go(locationState[t])}>
       {t==='joint'?<svg className="ic" viewBox="0 0 27 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="9.5" cy="12" r="7.4"/><circle cx="17.5" cy="12" r="7.4"/></svg>:<b className={t==='co'?'blue':'purple'}>{t.toUpperCase()}</b>}
@@ -307,7 +350,7 @@ export function App(){
     <div className="tools">
       <button disabled={!h.undo.length} className="icon-btn" aria-label="撤销" title="撤销 · Ctrl Z" onClick={()=>undo()}><Undo2 size={17}/></button>
       <button disabled={!h.redo.length} className="icon-btn" aria-label="重做" title="重做 · Ctrl Y" onClick={()=>undo(true)}><Redo2 size={17}/></button>
-      <button className="icon-btn" aria-label="存档与导入" title="存档与导入 · Ctrl S" onClick={()=>open('library')}><FolderOpen size={17}/></button>
+      <button className="icon-btn open-library" aria-label="存档与导入" title="我的实验 · 存档与导入 · Ctrl S" onClick={()=>open('library')}><FolderOpen size={17}/><span>我的实验</span></button>
       <i className="sep"/>
       <button className="replay" title="重播开场" aria-label="重播开场" onClick={()=>{pause();showIntro(true)}}><Replay size={16}/><span>重播开场</span></button>
       <button className="icon-btn" aria-label="快捷键" title="快捷键 · ?" onClick={()=>open('keys')}><Keyboard size={17}/></button>
@@ -317,7 +360,7 @@ export function App(){
    <main className="work">
      <div className="stage">
        <div className="stageHead">
-         <div className="tit"><h1>{title}</h1>
+         <div className="tit"><h1 ref={heading} tabIndex={-1}>{title}</h1>
           {isJoint?<button className="subtitle linked" title="追踪文件描述符" onClick={()=>select(layer==='file'?'':'file')}>{sub}</button>:<span className="subtitle">{sub}</span>}
          </div>
          <div className="stage-actions">
@@ -337,10 +380,10 @@ export function App(){
        <div className="stageFoot">
         <div className="footline">
           <div className="modes" aria-label="实验模式">{(['quick','manual','free'] as const).map((m,i)=><button key={m} onClick={()=>switchMode(m)} aria-pressed={m===s.mode}>{['速通','手算','自由实验'][i]}</button>)}</div>
-          <div className="zoom-controls"><button title="缩小" aria-label="缩小" onClick={()=>setZoom(zoom-.25)}><Minus size={13}/></button><button title="适配画布" aria-label="适配画布" onClick={fit}>{zoom===1?<Scan size={14}/>:Math.round(zoom*100)+'%'}</button><button title="放大" aria-label="放大" onClick={()=>setZoom(zoom+.25)}><Plus size={13}/></button>
+          <div className="zoom-controls"><button title="缩小" disabled={zoom<=.75} aria-label="缩小" onClick={()=>setZoom(zoom-.25)}><Minus size={13}/></button><button title="适配画布 · 恢复至 100%" className="zoom-level" aria-label="适配画布" onClick={fit}>{Math.round(zoom*100)}%</button><button title="放大" disabled={zoom>=3} aria-label="放大" onClick={()=>setZoom(zoom+.25)}><Plus size={13}/></button>
            <button title="框选放大 · 也可按 Shift 拖动，Esc 取消" aria-pressed={boxing} aria-label="框选放大" onClick={()=>{pause();aim(!boxing)}}><SquareDashed size={13}/></button></div>
           {isJoint&&<button className="textbtn auxiliary" onClick={()=>select(layer==='verify'?'':'verify')}>核对表</button>}
-          {isCopy&&<button className="textbtn auxiliary" onClick={()=>select(s.focus.startsWith('syscalls')?'':'syscalls')}>{s.focus.startsWith('syscalls')?'字节视图':'调用泳道'}</button>}
+          {isCopy&&<button className="textbtn auxiliary" onClick={switchCopyView}>{s.focus.startsWith('syscalls')?'字节视图':'调用泳道'}</button>}
         </div>
         <div className="foot-actions">{isJoint&&footerAction('edit','输入',<SlidersHorizontal size={14}/>)}
          {(!manual||b.revealed)&&footerAction('why','追溯',<Route size={14}/>)}
@@ -349,21 +392,31 @@ export function App(){
         </div>
        </div>
      </div>
-     <div className="resize" role="separator" aria-orientation="vertical" aria-label="调整检查器宽度" onPointerDown={resize} onDoubleClick={()=>width(0)}></div>
-     <Inspector b={b} s={s} setShow={show=>{pause();tryFrame(show)}} pin={pin} error={error} open={open} reset={reset} hint={()=>answer('','hint')} reveal={()=>answer('','reveal')} retry={()=>apply(x=>({...x,attempts:x.attempts.filter(a=>a.cursor!==cursor)}),true)} drop={drop}/>
+     <div className="resize" role="separator" aria-orientation="vertical" aria-label="调整检查器宽度" tabIndex={0} title="左右拖动调整宽度，双击恢复 · ← → / Home"
+       onPointerDown={resize} onDoubleClick={()=>width(0)} onKeyDown={e=>{
+         if(!['ArrowLeft','ArrowRight','Home','Enter'].includes(e.key))return
+         e.preventDefault();e.stopPropagation()
+         const max=e.currentTarget.parentElement!.clientWidth*.42
+         const size=e.currentTarget.nextElementSibling!.getBoundingClientRect().width
+         width(e.key==='Home'||e.key==='Enter'?0:Math.round(Math.min(max,Math.max(290,size+(e.key==='ArrowLeft'?24:-24)))))
+       }}></div>
+     <Inspector key={revision} b={b} s={s} setShow={show=>{pause();tryFrame(show)}} pin={pin} error={error} discard={badInput?discardDraft:undefined} open={open} reset={reset} hint={()=>answer('','hint')} reveal={()=>answer('','reveal')} retry={()=>apply(x=>({...x,attempts:x.attempts.filter(a=>a.cursor!==cursor)}),true)} drop={drop}/>
    </main>
-   <Trace {...b} playing={playing} speed={speed} setSpeed={setSpeed} play={togglePlay} peek={revealOne} flag={()=>open('flag')} toggleCompare={compareNow} isPinned={!!pin}/>
+   <Trace {...b} seek={move} needsAnswer={needsAnswer} folded={folded} fold={()=>fold(v=>!v)} playing={playing} speed={speed} setSpeed={setSpeed} play={togglePlay} peek={revealOne} flag={()=>open('flag')} toggleCompare={compareNow} isPinned={!!pin}/>
    {message&&<button className="toast" role="status" onClick={()=>tell('')}><GitBranch size={15}/>{message}</button>}
-   {dialog&&<Modal title={titles[dialog]} kind={dialog} close={close}>
+   {dialog&&<Modal key={unsaved?'unsaved':dialog} title={unsaved?'输入尚未生效':titles[dialog]} kind={unsaved?'unsaved':dialog} close={close}>
     {dialog==='directory'&&<Directory id={id} go={go}/>}
     {dialog==='keys'&&<Keys/>}
-    {dialog==='edit'&&<Editor b={b} onApply={(draft,at,force)=>patch(draft,at,force,false,true)} initial={badInput} answerCount={s.attempts.length}/>}
+    {dialog==='edit'&&<Editor b={b} onApply={(draft,at,force)=>patch(draft,at,force,false,true)} onInvalid={rejectDraft} initial={badInput} problem={badInput&&error} answerCount={s.attempts.length}/>}
     {dialog==='presets'&&<Presets lab={lab} choose={(params,c)=>patch(params,c,false,true)}/>}
     {dialog==='info'&&<Sources b={b} go={go} choose={(params,at)=>patch(params,at,false,true)}/>}
     {dialog==='why'&&<Explanation b={b} close={close} jump={inspectSource} reading={reading}/>}
     {dialog==='write'&&<WriteProof b={b} jump={inspectSource}/>}
     {dialog==='transfer'&&<Transfers b={b} apply={transfer} initial={outbound}/>}
-    {dialog==='library'&&<Library b={b} s={s} pin={!manual?pin:undefined} items={library} branches={h.branches} save={(name,snapshot,pin)=>updateLibrary([{name,snapshot,pin,date:new Date().toLocaleString('zh-CN')},...library])} restore={restore} remove={i=>updateLibrary(library.filter((_,j)=>j!==i))}/>}
+    {unsaved&&<><div className="verdict wrong" role="alert">{error}</div>
+      <p>新输入尚未通过检查。快照和导出文件只包含上一次有效的输入与作答。待修正的内容会暂留在当前实验。</p>
+      <div className="dialog-footer"><button className="smallButton" onClick={()=>allow(true)}>仅使用上次有效现场</button><button className="primary" data-autofocus onClick={()=>open('edit')}>返回修正</button></div></>}
+    {dialog==='library'&&!unsaved&&<Library b={b} s={s} pin={!manual?pin:undefined} items={library} branches={h.branches} save={(name,snapshot,pin)=>updateLibrary([{name,snapshot,pin,date:new Date().toLocaleString('zh-CN')},...library])} restore={restore} remove={i=>updateLibrary(library.filter((_,j)=>j!==i))}/>}
     {dialog==='flag'&&<Flags b={b} start={(x,show)=>{close();if(show){target.current=x;play(true)}else seek(x)}}/>}
     {dialog==='compare'&&pin&&prior&&<Comparison b={b} pin={pin} swap={()=>{update(h=>edit(h,pin,s));close()}} unpin={drop} close={close}/>}
    </Modal>}

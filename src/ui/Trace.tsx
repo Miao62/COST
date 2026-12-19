@@ -1,11 +1,12 @@
 import {useState,useRef,useLayoutEffect, type PointerEvent,type CSSProperties} from 'react'
-import {Activity,Play,Pause,StepBack,StepForward,SkipBack,SkipForward,Columns2,Flag,Layers,ChevronRight} from 'lucide-react'
+import {Activity,Play,Pause,StepBack,StepForward,SkipBack,SkipForward,Columns2,Flag,Layers,ChevronRight,ChevronDown,ChevronUp} from 'lucide-react'
 import {fmt,seq} from '../core/parse'
 import {clamp,frameAt} from '../core/session'
 import type {Lane,Run,BoardProps} from '../core/types'
 export interface TraceProps extends BoardProps {
  playing:boolean; speed:number; play:()=>void; setSpeed:(x:number)=>void; toggleCompare:()=>void
  flag:()=>void; isPinned:boolean; peek:()=>void
+ folded:boolean; fold:()=>void; needsAnswer:boolean
 }
 const pad=(n:number)=>fmt(n).padStart(2,'0')
 function lanesFor(r:Run):Lane[]{
@@ -77,7 +78,7 @@ export function Trace(b:TraceProps){
  }
  useLayoutEffect(()=>{
    if(!rail.current)return
-   const ro=new ResizeObserver(([e])=>setWidth(e.contentRect.width));ro.observe(rail.current)
+   const ro=new ResizeObserver(([e])=>{if(e.contentRect.width)setWidth(e.contentRect.width)});ro.observe(rail.current)
    return ()=>ro.disconnect()
  },[])
  useLayoutEffect(()=>{
@@ -85,7 +86,7 @@ export function Trace(b:TraceProps){
     const row=box.current.children[Math.max(0,currentRow>=0?currentRow:available.findIndex(l=>l.segments.some(s=>s.start<=position&&s.end>position)))] as HTMLElement|undefined
     if(row&&row.offsetTop>=box.current.scrollTop+box.current.clientHeight-row.offsetHeight)box.current.scrollTop=row.offsetTop-box.current.clientHeight+row.offsetHeight
     if(row&&row.offsetTop<box.current.scrollTop)box.current.scrollTop=row.offsetTop
- },[index,b.focus])
+ },[index,b.focus,b.folded])
  function scrub(e:PointerEvent<HTMLDivElement>,initial:boolean){
    if(!rail.current)return
    const r=rail.current.getBoundingClientRect()
@@ -107,18 +108,18 @@ export function Trace(b:TraceProps){
  const count=frames.length
  const atEnd=index===count-1
  const shownValue=pad(b.frame.tick)
- return <footer className="trace" data-testid="trace" data-tick={b.frame.tick}>
+ return <footer className={'trace'+(b.folded?' folded':'')} data-testid="trace" data-tick={b.frame.tick}>
   <div className="traceHead">
-    <div className="tracebrand"><Activity className="ic"/><strong>TRACE</strong><i className="sep"/><output>{shownValue}{!manual&&<span> / {pad(frames[count-1].tick)}</span>} <span>{unit}</span></output></div>
+    <div className="tracebrand"><button className="fold-trace" aria-expanded={!b.folded} aria-label={b.folded?'展开时间轴':'收起时间轴'} aria-controls="trace-tracks" title={(b.folded?'展开时间轴':'收起时间轴，放大主图')+' · T'} onClick={b.fold}><Activity className="ic"/><strong>TRACE</strong>{b.folded?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button><i className="sep"/><output>{shownValue}{!manual&&<span> / {pad(frames[count-1].tick)}</span>} <span>{unit}</span></output></div>
     <div className="trcontrols">
       <button className="icon-btn" aria-label="回到开头" title="回到开头 · Home" disabled={!index} onClick={()=>b.seek(0)}><SkipBack size={17} fill="currentColor"/></button>
       <button className="icon-btn" aria-label="上一步" title="上一步 · ←" disabled={!index} onClick={()=>b.seek(index-1)}><StepBack size={17} fill="currentColor"/></button>
       <button className="icon-btn play" aria-label={manual?'揭示一步':b.playing?'暂停':'播放'} title={manual?'揭示一步':'播放或暂停 · 空格'} onClick={manual?b.peek:b.play}>{manual?<Layers size={17}/>:b.playing?<Pause size={16} fill="currentColor"/>:<Play size={16} fill="currentColor"/>}</button>
-      <button className="icon-btn" aria-label="下一步" title="下一步 · →，Shift + → 到下一次指令提交" disabled={!manual&&atEnd} onClick={()=>b.seek(index+1)}><StepForward size={17} fill="currentColor"/></button>
+      <button className="icon-btn" aria-label="下一步" title={b.needsAnswer?'先作答或揭示这一步':manual?'下一步 · →':'下一步 · →，Shift + → 到下一次指令提交'} disabled={!manual&&atEnd} aria-disabled={b.needsAnswer} onClick={()=>b.seek(index+1)}><StepForward size={17} fill="currentColor"/></button>
       {!manual&&<><button className="icon-btn" aria-label="跳到末尾" disabled={atEnd} onClick={()=>b.seek(count-1)} title="跳到末尾 · End"><SkipForward size={17} fill="currentColor"/></button>
       <i className="sep"/><button className="speed" aria-label="播放倍速" onClick={()=>b.setSpeed(b.speed===4?.5:b.speed*2)}>{b.speed}×</button>
       <button className="icon-btn" aria-label="断点与运行到事件" onClick={b.flag} title="运行到事件 · F"><Flag size={15}/></button></>}
-      {manual&&<button className="textbtn" onClick={b.peek}>揭示一步<ChevronRight size={14}/></button>}
+      {manual&&<button className="textbtn" onClick={b.peek}>{b.revealed?'继续推演':'揭示一步'}<ChevronRight size={14}/></button>}
     </div>
     <div className="traceEnd">{!manual&&<>
       {b.lab.id==='CO-6F'&&<span className="traceHint">{b.run.summary?.[0].value!=='–'?'写入 '+b.run.summary?.[0].value+' 拍 · ':''}{b.run.summary?.[1].label} {count} 拍</span>}
@@ -133,7 +134,7 @@ export function Trace(b:TraceProps){
       onChange={e=>b.seek(Number(e.target.value))}/>
     <output>{index+1} / {count} 帧</output>
   </label>}
-  <div className={'tracks '+(discrete?'discrete ':'')+(drag||scanning?'dragging ':'')+(available.length>=4?'dense ':'')} role="slider" aria-label="TRACE 实验进度" tabIndex={0} aria-valuemin={0} aria-valuenow={index} aria-valuemax={manual?index:count-1} aria-valuetext={shownValue+' '+unit+(pipeline&&focus.startsWith('I')?' · '+focus:'')}
+  <div id="trace-tracks" className={'tracks '+(discrete?'discrete ':'')+(drag||scanning?'dragging ':'')+(available.length>=4?'dense ':'')} role="slider" aria-label="TRACE 实验进度" tabIndex={0} aria-valuemin={0} aria-valuenow={index} aria-valuemax={manual?index:count-1} aria-valuetext={shownValue+' '+unit+(pipeline&&focus.startsWith('I')?' · '+focus:'')}
    onKeyDown={e=>{
      if(pipeline&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
        e.preventDefault();e.stopPropagation();chooseLane(e.key==='ArrowUp'?-1:1)

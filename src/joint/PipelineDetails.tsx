@@ -33,7 +33,7 @@ function CurrentProbe({b,open}:DetailProps){
    const writer=writes.get(target)
    return <div className="pipe-proof">
      {targets.length>1&&<label className="pipe-addr">选择地址<select aria-label="追踪内存地址" value={target} onChange={e=>b.select('memory:'+e.target.value)}>{targets.map(v=><option value={v} key={v}>{addr(v)} · {writes.has(v)?'第 '+writes.get(v)+' 拍':'初值'}</option>)}</select></label>}
-     <div className="pipe-bytes">{bytesLE(f.mem[target]??0).map((v,i)=><span key={i}>{hex(v,2)}<small>{addr(target+i)}</small></span>)}</div>
+     <div className="pipe-bytes">{bytesLE(f.mem[target]??0).map((v,i)=><span key={i}>{hex(v,2)}H<small>{addr(target+i)}</small></span>)}</div>
      {writer?<button className="textbtn gold" onClick={()=>open('write')}>逐级反查写入 · 第 {writer} 拍 →</button>:<small>仍是初始内容，本拍之前没有对该地址的写入。</small>}
    </div>
  }

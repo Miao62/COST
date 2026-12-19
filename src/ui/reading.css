@@ -1,0 +1,137 @@
+/* Keep reading and transport controls legible without changing experiment colors. */
+:root { --dim:#aabbd0 }
+.tit h1:focus { outline:none }
+.brand-mark { border-radius:23% }
+.catalog-open kbd,.tools .open-library span { display:none }
+.tools .open-library { gap:6px }
+@media(min-width:1260px){
+  .tools .open-library { width:auto;padding:0 8px }
+  .tools .open-library span { display:inline;font-size:14px }
+  .catalog-open kbd { display:inline-block;border:1px solid #35465b;border-radius:4px;padding:2px 5px;color:#a3b5cd;font:12px/1.25 var(--mono) }
+  .catalog-open .lucide-chevron-down { display:none }
+}
+@media(min-width:1600px){
+  .catalog-open,.tools .open-library span,.tools .replay,.stage-actions .smallButton,.stageHead .switch button,
+  .footline .modes,.stageFoot .textbtn,.prompt .textbtn,.controls .textbtn { font-size:15px }
+  .modal .list-item,.directory .dir-item,.modal p:not(.smallprint),.modal .primary,.modal .smallButton,.modal .help { font-size:16px }
+  .modal small,.modal .smallprint,.modal .dir-item code,.modal .meta-id { font-size:14px }
+  .prompt p { font-size:16px;line-height:1.7 }
+  .prompt .minor,.prompt .t { font-size:15px }
+  .tools .icon-btn { min-width:36px }
+}
+.subtitle.linked,.controls .sideTop .minor,.zoom-controls button { min-height:26px }
+.modes button,.zoom-controls button { color:var(--dim) }
+.modes button[aria-pressed=true] { font-weight:550 }
+.zoom-controls button { min-width:26px;padding:4px 5px }
+.zoom-controls .zoom-level { min-width:44px;font-size:13px }
+.zoom-controls svg { width:15px;height:15px }
+.resize::before {
+  content:""; display:block;position:absolute;left:2px;top:calc(50% - 16px);height:32px;width:4px;
+  background:#435571;border-radius:3px
+}
+.resize:focus-visible::before,.resize:hover::before { background:var(--accent) }
+.fold-trace { border-radius:5px;min-height:32px;gap:8px }
+.fold-trace .ic { width:23px;height:23px;color:var(--gold) }
+.fold-trace svg:last-child { color:var(--dim) }
+.fold-trace:is(:focus-visible,:hover) svg:last-child { color:var(--gold) }
+.trace.folded { padding-bottom:0 }
+.trace.folded .tracks,.trace.folded .overview-scrub { display:none }
+.trace.folded .traceHead { min-height:50px }
+.trcontrols [aria-disabled=true] { color:#8497ae }
+@media(min-width:1001px) and (max-width:1160px){
+  .footline,.foot-actions { gap:5px }
+  .stageFoot { gap:7px }
+  .zoom-controls { padding-left:6px;margin-left:0;gap:0 }
+}
+@media(max-width:1000px){
+  /* Let a wheel or touch gesture reach TRACE after the last row of the graph. */
+  .graph:not(.boxing):not(:has(.zoomed)),aside { overscroll-behavior-y:auto }
+  .fold-trace { gap:4px }
+  .fold-trace .ic { display:none }
+  .tracebrand { gap:7px }
+}
+@media(max-width:560px){
+  .tracebrand .sep { display:none }
+  .fold-trace { gap:2px }
+  .tracebrand strong { letter-spacing:.06em }
+}
+@media(max-width:385px){
+  .tracebrand strong { font-size:12px }
+  .tracebrand,.traceHead { gap:5px }
+}
+@media(min-width:1001px) and (max-height:680px){
+  aside:not(.expanded) .prompt p { line-height:1.48 }
+  aside:not(.expanded) .prompt h2 { font-size:16px }
+  aside:not(.expanded) .prompt .minor { font-size:13px }
+  .primary-page aside.compact .controls,.primary-page aside.compact .ledger { padding-block:8px }
+  .primary-page aside.compact .controls .field { margin-top:7px }
+  .primary-page aside.compact .controls .sideTop { margin-bottom:4px }
+}
+aside,.graph,.modal,.directory { scrollbar-color:#516881 transparent }
+textarea:focus-visible,input:focus-visible,select:focus-visible { box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 36%,transparent) }
+.searchbar input:focus-visible { box-shadow:none }
+.search-empty { padding-block:10px;color:var(--dim) }
+.directory .dir-item:focus-visible { outline-offset:-2px;background:#18283c }
+.diagram-submit { margin:4px 0;min-height:34px }
+.controls .jump-ledger { font-size:13px;gap:2px;color:var(--accent);padding-inline:2px }
+.jump-ledger[data-direction=up] svg { transform:rotate(180deg) }
+@media(max-width:1000px) { .controls .jump-ledger { display:none } }
+.draft-actions { display:flex;gap:10px;margin-top:6px }
+.draft-actions button,.edit-submit .verdict button { color:var(--ink);text-decoration:underline;text-underline-offset:4px }
+.modal-edit .edit-submit {
+  position:sticky;bottom:0;background:#101823;z-index:4;
+  box-shadow:0 -10px 16px -8px #080e16;margin-top:20px;border-top:1px solid var(--line)
+}
+.modal-edit .edit-submit .dialog-footer { margin:0;position:static;border:0;box-shadow:none;row-gap:6px;padding-block:10px }
+.modal-edit .edit-submit .verdict { display:flex;align-items:center;gap:12px;justify-content:space-between;margin:10px 0 0 }
+.modal-edit .edit-submit .verdict span { min-width:0;max-height:min(6em,17dvh);overflow:auto;overflow-wrap:anywhere }
+.edit-form .form-grid :is(textarea,input,select) { scroll-margin-block:90px 130px }
+.confirm-remove { display:flex;align-items:center;gap:9px;width:100%;flex-wrap:wrap;padding:10px 0 }
+.confirm-remove span { overflow-wrap:anywhere;min-width:0;flex:1 1 160px }
+.confirm-remove button:last-child { color:var(--red);border-color:#8e5353 }
+.modal-unsaved .dialog-footer { flex-wrap:wrap }
+@media(max-width:560px){
+  .modal .edit-submit .dialog-footer { gap:7px;flex-wrap:wrap }
+  .modal .edit-submit .dialog-footer .primary { margin-left:auto }
+  .modal .edit-submit .verdict { flex-wrap:wrap;gap:3px;padding-block:6px }
+  .modal .edit-submit .verdict span { max-height:12dvh }
+  .edit-submit .textbtn { font-size:13px }
+  .stageFoot .foot-actions { width:100%;justify-content:space-between }
+  .stageFoot .foot-actions .textbtn span { display:inline }
+  .stageFoot .footline { width:100%;justify-content:space-between }
+  .stageFoot .foot-actions button,.stageFoot .footline button { min-height:30px }
+}
+
+/* The space above TRACE depends on the number of lanes as well as window
+   height. Reduce vertical spacing first, then align short fields in one row. */
+@media(min-width:1001px) {
+  .work>aside { container:inspector / size }
+  @container inspector (max-height:690px) {
+    #app aside.compact .prompt { padding-block:clamp(9px,2.7cqh,18px) }
+    #app aside.compact .prompt h2 { margin:6px 0 4px }
+    #app aside.compact .prompt p { line-height:1.57 }
+    #app aside.compact .controls { padding-block:clamp(8px,2cqh,13px) }
+    #app aside.compact .controls .sideTop { margin:0 0 3px }
+    #app aside.compact .controls :is(.compactLine,.inputrow,.field) { margin-top:clamp(6px,1.4cqh,10px) }
+    #app aside.compact .ledger { padding-block:clamp(7px,1.6cqh,11px) }
+    #app aside.compact .stackbar { margin:8px 0 }
+  }
+  @container inspector (max-height:560px) {
+    #app aside.compact .prompt { padding-block:8px }
+    #app aside.compact .prompt h2 { margin:4px 0 3px }
+    #app aside.compact .controls { padding-block:7px }
+    #app aside.compact .ledger { padding-block:6px }
+    #app aside.compact .controls :is(.compactLine,.inputrow,.field) { margin-top:5px;row-gap:4px }
+    #app aside.compact .controls .expand-link { margin-top:4px }
+    #app aside.compact .metric-list .measure { padding-block:3px }
+    #app[data-mode=quick] aside.compact .controls .field:has(.switch.opt) { display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center }
+  }
+  @container inspector (max-height:480px) {
+    #app aside.compact .prompt { padding-block:7px }
+    #app aside.compact .controls .sideTop { margin:0 }
+    #app.primary-page[data-mode=quick] aside.compact .controls .field:has(.switch) { display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center }
+    #app.primary-page[data-mode=quick] aside.compact .controls .field .switch button { padding-inline:2px }
+    #app aside.compact .controls .area-field textarea { line-height:1.22;padding-block:4px;max-height:80px }
+    #app aside.compact .stackbar { margin:6px 0 }
+  }
+}

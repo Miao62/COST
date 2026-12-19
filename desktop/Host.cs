@@ -16,8 +16,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("COS(T)")]
 [assembly: AssemblyDescription("计组与操作系统实验工作台")]
 [assembly: AssemblyCompany("COS(T)")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace CostDesktop {
     internal static class Program {

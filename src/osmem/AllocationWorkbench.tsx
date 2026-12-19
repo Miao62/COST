@@ -230,7 +230,9 @@ function AllocationEditor({data,cursor,frame,patch,seek,params,manual,answer,sel
           <button onClick={()=>submit('拒绝')}>拒绝</button>
           <button onClick={()=>submit('无需新块')}>无需新块</button>
         </>}
-        <button className="om-submit" onClick={()=>submit(selected.join(' ')+(eof?' EOF':''))}>核对位图</button>
+        <form id="allocation-entry" onSubmit={event=>{event.preventDefault();submit(selected.join(' ')+(eof?' EOF':''))}}>
+          <button className="om-submit" type="submit">核对位图</button>
+        </form>
       </div>
       <div className="om-action-line">
         <button onClick={()=>params.layout==='example'?seek(0):patch({layout:'example'},0)}>从空卷重算</button>

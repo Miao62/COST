@@ -60,7 +60,11 @@ div.ca-truth-line{color:var(--dim)}
 .ca-truth-line[aria-pressed=true]{background:#14283d;outline:1px solid #537398;color:var(--blue)}
 @media(max-width:815px){.ca-adder-grid{grid-template-columns:minmax(0,1fr);gap:9px}.ca-adder-grid svg{max-height:190px}}
 
-.ca-board .ca-shift-wire{max-height:174px}
+.ca-shift-window,.ca-shift-scroll{width:100%;min-width:0}
+.ca-shift-scroll{overflow-x:auto;scrollbar-width:none}
+.ca-shift-pan{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.ca-shift-pan input{flex:1;min-width:0;accent-color:var(--gold);cursor:ew-resize}
+.ca-board .ca-shift-wire{display:block;max-height:174px}
 .ca-barrel{min-width:530px}
 .ca-barrel .cpu-stage{padding:8px 10px}
 .ca-barrel .cpu-stage span{font-size:12px}

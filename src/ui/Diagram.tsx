@@ -4,11 +4,19 @@ import {seq} from '../core/parse'
 import {useEffect,useState} from 'react'
 
 export const G='#e4bf87',B='#97c6ef',P='#b7a5ef',D='#a5b7cd',L='#e2eaf4',M='#516a85',R='#ff9288',C='#8fddcf'
-export function useNarrow(){
- const [narrow,set]=useState(()=>window.innerWidth<640)
- useEffect(()=>{const resize=()=>set(window.innerWidth<640);window.addEventListener('resize',resize);return ()=>window.removeEventListener('resize',resize)},[])
- return narrow
+function useScreen(query:string){
+ const [matches,set]=useState(()=>window.matchMedia(query).matches)
+ useEffect(()=>{
+   const media=window.matchMedia(query)
+   const update=()=>set(media.matches)
+   media.addEventListener('change',update)
+   update()
+   return ()=>media.removeEventListener('change',update)
+ },[query])
+ return matches
 }
+export const useNarrow=()=>useScreen('(max-width:704px)')
+export const useShortBoard=()=>useScreen('(min-width:1001px) and (max-height:650px)')
 export function Diagram({title,height=440,width=960,children}:{title:string;height?:number;width?:number;children:ReactNode}){
  return <svg viewBox={`0 0 ${width} ${height}`} className="diagram" role="group" aria-label={title}><g dangerouslySetInnerHTML={{__html:defs}}/>{children}</svg>
 }

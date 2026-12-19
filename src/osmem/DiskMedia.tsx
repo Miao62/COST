@@ -139,7 +139,7 @@ function DriveView(b:BoardProps){
         {!mask&&<circle cx={p.x} cy={p.y} r={5} fill="var(--gold)"/>}
         <path d={'M 302 60 L '+(125+radius)+' 117'} stroke="#9cb1cd" strokeWidth={7} strokeLinecap="round"/>
         <circle cx={302} cy={60} r={10} fill="#162438" stroke="#84a2cc"/>
-        <circle cx={125+radius} cy={117} r={7} fill="var(--blue)" data-testid="disk-arm" style={{cursor:'ew-resize',touchAction:'none'}}
+        <circle cx={125+radius} cy={117} r={7} fill="var(--blue)" data-testid="disk-arm" data-handle="disk-arm" style={{cursor:'ew-resize',touchAction:'none'}}
           onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);setDrag(current)}}
           onPointerMove={e=>{
             if(!e.currentTarget.hasPointerCapture(e.pointerId))return

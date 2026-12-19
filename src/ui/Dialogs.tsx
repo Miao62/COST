@@ -1,7 +1,7 @@
-import {useState,useRef,useEffect,useMemo,type ReactNode} from 'react'
+import {useState,useRef,useEffect,useLayoutEffect,useMemo,type ReactNode} from 'react'
 import {Search,X,ArrowRight,Download,Upload,Save,Bookmark,BookOpen,ChevronRight,Shuffle,Milestone} from 'lucide-react'
 import type {BoardProps,Lab,Params,Run,Transfer} from '../core/types'
-import {byId,entries,execute,searchCourse,transferPreview,type Domain,type SearchTarget} from '../core/catalog'
+import {byId,entries,execute,searchCourse,manualEntries,transferPreview,type Domain,type SearchTarget} from '../core/catalog'
 import {SNAPSHOT_BYTES,retryCopy,load,describeChange,frameAt,readFilePoint,pairOf,recordText,compare,type Snapshot,type Named} from '../core/session'
 import {fmt} from '../core/parse'
 import {collectStops,findStops,commitIndex} from '../core/stops'
@@ -21,7 +21,7 @@ export const errorMessage=(e:unknown)=>e instanceof Error?e.message:String(e)
 
 export function Modal({title,children,close,kind}:{title:string;children:ReactNode;close:()=>void;kind:string}){
  const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{
+ useLayoutEffect(()=>{
    const dialog=ref.current!
    dialog.showModal();dialog.querySelector<HTMLInputElement>('[data-autofocus]')?.focus()
    return ()=>dialog.close()
@@ -33,10 +33,14 @@ export function Modal({title,children,close,kind}:{title:string;children:ReactNo
 export function Directory({go,id}:{id:string;go:(id:string,manual?:boolean,preset?:SearchTarget)=>void}){
  const [term,set]=useState(''),[tab,setTab]=useState<Domain>()
  const found=searchCourse(term,tab)
- const choices=[['OS-05.1','画甘特图'],['OS-09.2','手填帧表'],['OS-11.2','分配文件块']]
+ const choices=tab==='co'?[['CO-5E','补码乘法'],['CO-6F','五段流水'],['CO-7D','微码排错']]:
+   tab==='joint'?[['OS-A','追踪一次读取'],['OS-B',entries['OS-B'].name]]:manualEntries
  const input=useRef<HTMLInputElement>(null)
  const rows=useRef<HTMLDivElement>(null)
- const choose=(i:number)=>{const item=found[i];if(item)go(item.id,false,item.target)}
+ const choose=(i:number)=>{
+   const item=found[i]
+   if(item)go(item.id,manualEntries.some(([key,label])=>item.id===key&&label===query),item.target)
+ }
  const move=(i:number)=>{
    if(i<0){input.current?.focus();return}
    rows.current?.querySelectorAll<HTMLButtonElement>('.dir-item')[i]?.focus()
@@ -50,7 +54,7 @@ export function Directory({go,id}:{id:string;go:(id:string,manual?:boolean,prese
      if(e.key==='Enter'){e.preventDefault();choose(0)}
      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();move(e.key==='ArrowDown'?0:found.length-1)}
    }}/><kbd>↑ ↓　↵</kbd></label>
-   <div className="filterline">{([['全部',undefined],['联合实验','joint'],['CO 计算机组成','co'],['OS 操作系统','os']] as const).map(([label,k])=><button key={label} aria-pressed={tab===k} onClick={()=>setTab(k)}>{label}</button>)}<span aria-live="polite">{found.length} 项</span></div>
+   <div className="filterline">{([['全部',undefined],['联合实验','joint'],['CO 计算机组成','co'],['OS 操作系统','os']] as const).map(([label,k])=><button key={label} aria-pressed={tab===k} onClick={()=>{setTab(k);input.current?.focus()}}>{label}</button>)}<span aria-live="polite">{found.length} 项</span></div>
    {!query&&<div className="hand-links"><span>自己动手</span>{choices.map(([key,label])=>byId[key]&&<button key={key} onClick={()=>go(key,true)}>{label} <ArrowRight size={13}/></button>)}</div>}
    <div className="directory" id="course-list" ref={rows}>
      {assignment&&<p className="homework-hit">课后题出处　{assignment}<br/>下面列出同章训练，题目参数可自行编辑。</p>}
@@ -62,20 +66,48 @@ export function Directory({go,id}:{id:string;go:(id:string,manual?:boolean,prese
            event.preventDefault()
            move(event.key==='ArrowUp'?i-1:Math.min(found.length-1,i+1))
          }
+         if(event.key==='Home'||event.key==='End'){
+           event.preventDefault()
+           move(event.key==='Home'?0:found.length-1)
+         }
        }}>
          <code>{e.id}</code><span>{e.name}{e.caption&&<small>{e.caption}</small>}</span><ChevronRight size={15}/></button>
      </div>
-   })}{!found.length&&<p>没有匹配的实验。试试缩写、实验编号或关键词。</p>}</div>
+   })}{!found.length&&<div className="search-empty"><p>没有匹配的实验。试试缩写、实验编号或关键词。</p>
+    {tab&&searchCourse(query).length>0?<button className="smallButton" onClick={()=>{setTab(undefined);input.current?.focus()}}>在全部实验中查找</button>:<button className="smallButton" onClick={()=>{set('');input.current?.focus()}}>清空搜索</button>}</div>}</div>
  </>
 }
-export function Editor({b,onApply,initial,answerCount}:{b:BoardProps;onApply:(p:Params,cursor?:number,pin?:boolean)=>void;initial?:Params;answerCount:number}){
- const [draft,set]=useState(initial??b.params),[error,warn]=useState('')
+export function Editor({b,onApply,onInvalid,initial,problem,answerCount}:{b:BoardProps;onApply:(p:Params,cursor?:number,pin?:boolean)=>void;onInvalid:(p:Params,error:string)=>void;initial?:Params;problem?:string;answerCount:number}){
+ const [draft,set]=useState(initial??b.params),[error,warn]=useState(problem??'')
+ const form=useRef<HTMLFormElement>(null)
+ const lastField=useRef('')
+ function locate(problem:string){
+   const group=Array.from(form.current?.querySelectorAll<HTMLElement>('.form-grid [data-field]')??[])
+   const line=Number(problem.match(/第\s*(\d+)\s*行/)?.[1]||0)
+   const named=fields.find(f=>problem.includes(f.label))?.key
+   const field=(key:string|undefined)=>group.find(el=>el.dataset.field===key)
+   const touched=group.filter(el=>draft[el.dataset.field!]!==b.params[el.dataset.field!])
+   const target=field(named)??field(lastField.current)??touched.find(el=>line&&el.querySelector('textarea'))??touched[0]
+   const control=target?.querySelector<HTMLElement>('textarea,input,select,button')
+   if(!control)return
+   control.scrollIntoView({block:'center',behavior:'instant'})
+   control.focus({preventScroll:true})
+   if(line&&control instanceof HTMLTextAreaElement){
+     const lines=control.value.split('\n')
+     if(line<=lines.length){
+       const offset=lines.slice(0,line-1).reduce((total,s)=>total+s.length+1,0)
+       control.setSelectionRange(offset,offset+lines[line-1].length)
+       control.scrollTop=Math.max(0,(line-2)*parseFloat(getComputedStyle(control).lineHeight))
+     }
+   }
+ }
  const fields=b.lab.fields.filter(f=>!f.when||f.when(draft))
  const changed=describeChange(b.lab,b.params,draft)
  const structural=['layout','mask','addrBits','addressBits','width','bits','ways','capacity','registers','ports','line','isa','n','program','blockBytes','code','total','eBits','size','frames','lineBytes','pageBits','pageSize','cs','nets','wordBits']
  const reset=fields.filter(f=>structural.includes(f.key)&&draft[f.key]!==b.params[f.key])
  function change(key:string,v:string){
    if(draft[key]===v)return
+   lastField.current=key
    const update={[key]:v}
    try{
      const partial=b.lab.quickPatch?b.lab.quickPatch(draft,update):update
@@ -83,17 +115,25 @@ export function Editor({b,onApply,initial,answerCount}:{b:BoardProps;onApply:(p:
    }catch(e){set({...draft,...update});warn(errorMessage(e))}
  }
  function submit(pin=false){
-   try{execute(b.lab,draft);onApply(draft,undefined,pin)}catch(e){warn(errorMessage(e))}
+   try{execute(b.lab,draft);onApply(draft,undefined,pin)}catch(e){
+     const message=errorMessage(e)
+     warn(message);onInvalid(draft,message)
+     requestAnimationFrame(()=>locate(message))
+   }
  }
- return <form className="edit-form" onSubmit={e=>{e.preventDefault();submit()}}>
+ return <form ref={form} className="edit-form" onSubmit={e=>{e.preventDefault();submit()}} onKeyDown={e=>{
+   if(!e.nativeEvent.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();submit()}
+ }}>
    <div className="form-grid">{fields.map(f=><FieldInput key={f.key} field={f} value={draft[f.key]} set={v=>change(f.key,v)}/>)}</div>
-   {error&&<div role="alert" className="verdict wrong">{error}</div>}
    {changed.length>0&&<div className="edit-preview">
      <strong>{reset.length?'结构变化 · '+reset.map(f=>f.label).join('、'):'修改 '+changed.length+' 项'}</strong>
      <p>将从初态重算事件、读数和统计。原现场保留在「我的实验」的历史分支。{answerCount>0?'已有 '+answerCount+' 条作答记录将随原分支保留。':''}</p>
      <div>{changed.slice(0,6).map((v,i)=><div key={i}>{v}</div>)}{changed.length>6&&'另有 '+(changed.length-6)+' 处变动'}</div>
    </div>}
-   <div className="dialog-footer"><button type="button" className="textbtn" onClick={()=>set(b.lab.defaults)}>载入默认输入</button>{changed.length>0&&!b.manual&&<button type="button" className="smallButton" onClick={()=>submit(true)}>保留原现场为 A</button>}<button className="primary" type="submit">应用并重算 <ArrowRight size={16}/></button></div>
+   <div className="edit-submit">
+    {error&&<div role="alert" className="verdict wrong"><span>{error}</span><button type="button" className="textbtn" onClick={()=>locate(error)}>定位输入</button></div>}
+    <div className="dialog-footer"><button type="button" className="textbtn" onClick={()=>{set(b.lab.defaults);warn('')}}>载入默认输入</button>{changed.length>0&&!b.manual&&<button type="button" className="smallButton" onClick={()=>submit(true)}>保留原现场为 A</button>}<button className="primary" type="submit" title="应用并重算 · Ctrl Enter">应用并重算 <ArrowRight size={16}/></button></div>
+   </div>
  </form>
 }
 export function Presets({lab,choose}:{lab:Lab;choose:(params:Params,cursor?:number)=>void}){
@@ -105,6 +145,7 @@ export function download(name:string,content:string,kind='application/json'){
  setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 export function Library({b,s,pin,items,branches,save,restore,remove}:{b:BoardProps;s:Snapshot;pin?:Snapshot;items:Named[];branches:Snapshot[];save:(name:string,copy:Snapshot,pin?:Snapshot)=>boolean;restore:(s:Snapshot,pin?:Snapshot)=>void;remove:(i:number)=>boolean}){
+ const [deleting,confirm]=useState<Named>()
  const [name,set]=useState(s.id+' · '+(b.manual&&!b.revealed?'第 '+b.frame.tick+' '+s.unit:b.frame.title)),[warning,warn]=useState(''),[notice,tell]=useState('')
  const another=useMemo(()=>nextVariant(b.lab,b.params,b.run),[b.lab,b.params,b.run])
  const file=useRef<HTMLInputElement>(null),previous=load<unknown>('previous.'+s.id,null)
@@ -131,7 +172,7 @@ export function Library({b,s,pin,items,branches,save,restore,remove}:{b:BoardPro
    }catch(e){tell('');warn(errorMessage(e))}
  }
  return <>
-   <div className="save-grid"><input aria-label="快照名称" value={name} onChange={e=>set(e.target.value)} maxLength={100}/><button className="primary" onClick={()=>store(false)}><Save size={16}/>保存快照</button></div>
+   <form className="save-grid" onSubmit={e=>{e.preventDefault();store(false)}}><input aria-label="快照名称" value={name} onChange={e=>set(e.target.value)} maxLength={100}/><button className="primary" type="submit"><Save size={16}/>保存快照</button></form>
    <div className="library-actions">
      <button className="smallButton" onClick={()=>store(true)}><Bookmark size={15}/>待重做</button>
      <button className="smallButton" onClick={()=>exportJSON()}><Download size={15}/>导出 JSON</button>
@@ -153,7 +194,16 @@ export function Library({b,s,pin,items,branches,save,restore,remove}:{b:BoardPro
    {!!branches.length&&<details className="branch-list"><summary>当前实验的旧分支 · {branches.length}</summary><p>自动保留最近 12 组不同输入。点开后从该分支的游标继续操作。</p>
      {branches.map((x,i)=><button className="list-item" key={i} onClick={()=>restore(x)}><code>第 {x.cursor+1} 帧</code><span>{(describeChange(b.lab,s.params,x.params)[0]??'同一输入').slice(0,160)}<small>{x.attempts.length} 条作答记录</small></span><ArrowRight size={14}/></button>)}</details>}
    <h3>本地快照 · {items.length}</h3>
-   <div className="list-menu">{items.map((it,i)=><div className="library-item" key={it.date+i}><button className="list-item" onClick={()=>restore(it.snapshot,it.pin)}><code>{it.snapshot.id}</code><span>{it.name}<small>{it.date}{it.pin?' · A / B 对照':''} · 第 {it.snapshot.cursor+1} 帧 · {it.snapshot.attempts?.length??0} 条作答记录{it.snapshot.review?.length?' · 附上次推演':''}</small></span><ArrowRight size={15}/></button><button className="icon-btn" aria-label={'删除快照 '+it.name} onClick={()=>{const ok=remove(i);tell(ok?'已移除。':'');warn(ok?'':'只在本窗口移除。浏览器未能保存这次更改。')}}><X size={16}/></button></div>)}</div>
+   <div className="list-menu">{items.map((it,i)=><div className="library-item" key={it.date+i}>
+     {deleting===it?<div className="confirm-remove" role="group" aria-label="确认删除快照">
+       <span>删除「{it.name}」{it.pin?'中的 A、B 两份现场':''}？</span>
+       <button className="smallButton" autoFocus onClick={()=>confirm(undefined)}>取消</button>
+       <button className="smallButton" onClick={()=>{const ok=remove(i);confirm(undefined);tell(ok?'已移除。':'');warn(ok?'':'只在本窗口移除。浏览器未能保存这次更改。')}}>确认删除</button>
+     </div>:<>
+       <button className="list-item" onClick={()=>restore(it.snapshot,it.pin)}><code>{it.snapshot.id}</code><span>{it.name}<small>{it.date}{it.pin?' · A / B 对照':''} · 第 {it.snapshot.cursor+1} 帧 · {it.snapshot.attempts?.length??0} 条作答记录{it.snapshot.review?.length?' · 附上次推演':''}</small></span><ArrowRight size={15}/></button>
+       <button className="icon-btn" aria-label={'删除快照 '+it.name} title="删除快照" onClick={()=>confirm(it)}><X size={16}/></button>
+     </>}
+   </div>)}</div>
  </>
 }
 export function Sources({b,choose,go}:{b:BoardProps;choose:(params:Params,cursor?:number)=>void;go:(id:string)=>void}){
@@ -293,7 +343,10 @@ export function Flags({b,start}:{b:BoardProps;start:(cursor:number,play:boolean)
  const unit=b.run.unit??b.lab.unit
  return <>
   <label className="searchbar"><Milestone size={18}/><input type="search" data-autofocus value={filter} onChange={e=>search(e.target.value)} onKeyDown={e=>{
-     if(e.key==='Enter'&&!e.nativeEvent.isComposing&&matches.length)locate(matches[0].index)
+     if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.keyCode!==229&&matches.length){
+       e.preventDefault()
+       locate(matches[0].index)
+     }
   }} aria-label="事件条件" placeholder="写 108H、I3 EX、首次 miss、@5"/><kbd>↵</kbd></label>
   <div className="filterline">
     <button aria-pressed={!allTime} onClick={()=>{scope(false);show(40)}}>游标之后</button>
@@ -319,6 +372,6 @@ export function Flags({b,start}:{b:BoardProps;start:(cursor:number,play:boolean)
  </>
 }
 export function Keys(){
- return <>{[['查找实验','Ctrl K'],['联合 / CO / OS','1 2 3'],['上一步 / 下一步','← →'],['上次 / 下次指令提交','Shift ← / →'],['五段 TRACE 切换本拍指令','聚焦时间轴后 ↑ / ↓'],['运行到事件','F'],['播放或暂停','空格'],['开头 / 末尾','Home / End'],['撤销 / 重做','Ctrl Z / Y'],['保存快照','Ctrl S'],['输入与参数','E'],['固定 A 或查看对照','A'],['还原当前实验','R'],['跳过开场 / 关闭窗口','Esc'],['查看快捷键','?']].map(([l,k])=><div className="row help" key={l}>{l}<kbd>{k}</kbd></div>)}
- <p>点击或拖动 TRACE 跳转，长轨迹可用全程定位条。断点支持“第一次抢占”“第一次脏页写回”“I3 EX”“写 108H”和“@5”。手算时仅显示已揭晓部分，先作答，再看提示或揭示一步。实验数据仅保存在本地。</p></>
+ return <>{[['查找实验','Ctrl K'],['联合 / CO / OS','1 2 3'],['上一步 / 下一步','← →'],['上次 / 下次指令提交','Shift ← / →'],['五段 TRACE 切换本拍指令','聚焦时间轴后 ↑ / ↓'],['运行到事件','F'],['播放或暂停','空格'],['开头 / 末尾','Home / End'],['撤销 / 重做','Ctrl Z / Y'],['收起或展开时间轴','T'],['保存快照','Ctrl S'],['应用编辑器中的输入','Ctrl Enter'],['输入与参数','E'],['固定 A 或查看对照','A'],['还原当前实验','R'],['跳过开场 / 关闭窗口','Esc'],['查看快捷键','?']].map(([l,k])=><div className="row help" key={l}>{l}<kbd>{k}</kbd></div>)}
+ <p>点 TRACE 标题可以收起时间轴，点住刻度拖动可以跳转。拖动主图与检查器之间的分隔线可调节宽度，双击恢复。长轨迹可用全程定位条。断点支持“第一次抢占”“第一次脏页写回”“I3 EX”“写 108H”和“@5”。手算时仅显示已揭晓部分，先作答，再看提示或揭示一步。实验数据仅保存在本地。</p></>
 }

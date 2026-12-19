@@ -1,5 +1,5 @@
 import {useState,useMemo,useEffect,useRef} from 'react'
-import {Arrow,Wire,Hot,Pin,Diagram,Txt,Chip,Disk,Memory,useNarrow,B,P,G,D,M,L,R} from '../ui/Diagram'
+import {Arrow,Wire,Hot,Pin,Diagram,Txt,Chip,Disk,Memory,useNarrow,useShortBoard,B,P,G,D,M,L,R} from '../ui/Diagram'
 import {hex,fmt,seq} from '../core/parse'
 import type {JointFrame,JointResult,Mapping} from './read'
 import type {BoardProps} from '../core/types'
@@ -67,7 +67,7 @@ function ByteMap({b,r}:{b:BoardProps;r:JointResult}){
  }
  const edge=r.mapping[chosen.ordinal-2]
  const unresolved=needsPage(chosen,r,b.frame.tick)
- return <div className="map">
+ return <div className="map joint-byte-map">
    {available!==r.count&&<p className="map-pending">已到达内核 {available} B · 其余数据等待设备完成，文件偏移尚未提交。</p>}
    {available>64&&<label className="row maprange">选字节<input type="range" min="1" max={available} value={chosen.ordinal} onChange={e=>b.select('byte:'+(Number(e.target.value)-1))}/>{chosen.ordinal} / {r.count}</label>}
    <div className="mapblock">{groups.map((group,i)=><div className="mapgroup" key={i}>
@@ -180,7 +180,7 @@ function CompareSheet({b}:{b:BoardProps}){
  </section>}</div>
 }
 export function JointBoard(b:BoardProps){
- const narrow=useNarrow()
+ const narrow=useNarrow(),short=useShortBoard()
  const [peek,setPeek]=useState(false),timer=useRef<number|undefined>(undefined)
  useEffect(()=>()=>clearTimeout(timer.current),[])
  const hold=(down:boolean)=>{
@@ -205,24 +205,39 @@ export function JointBoard(b:BoardProps){
    b.select(b.focus===id?'':id)
    if(blind&&(id==='A'||id==='B'))b.answer(id)
  }
+ // Keep all wire endpoints relative to the hardware they connect to. The
+ // two vertical DMA rails are outside the full device captions.
+ const taskY=short?68:98,taskH=short?74:90,schedulerH=short?68:82
+ const sectionY=short?131:174,hardwareY=short?207:276
+ const scale=short ? .82 : 1,chipRadius=58*scale
+ const diskX=160,chipX=480,memoryX=800,dmaY=short?317:414
+ const diskPort=diskX+55*scale,chipPort=chipX-chipRadius,memoryPort=memoryX-71*scale
+ const dmaPortY=hardwareY+48*scale
  const task=(a:boolean)=>{
    const id=a?'A':'B',state=explainReady&&a?'就绪':explainRun&&!a?'运行中':blind?(a&&waiting?'等 I/O':(a?m.remainingA:m.remainingB)>0?'待判断':'已结束'):a?m.a:m.b,active=a?runA:runB,col=active?P:state==='就绪'?G:D
-   const x=a?180:780,name=a?'读取文件':'计算任务'
+   const x=a?diskX:memoryX,name=a?'读取文件':'计算任务'
    const left=a&&t>=r.finish?r.status==='OK'?r.count+' B':r.status:(a?m.remainingA:m.remainingB)+' ms'
-   return <Hot id={id} label={'进程 '+id+' · '+state} active={b.focus===id} click={click} x={narrow?(a?14:278):x-115} y={narrow?31:53}>
-   <rect width={narrow?98:230} height={narrow?71:90} rx="10" fill={active?'#1a1b31':'#111925'} stroke={active?'#796ca9':state==='就绪'?'#8e7756':'#314259'}/>
-   {explainReady&&a&&<rect x="-4" y="-4" width={narrow?106:238} height={narrow?79:98} rx="13" fill="none" stroke={G} strokeDasharray="4 3"/>}
+   return <Hot id={id} label={'进程 '+id+' · '+state} active={b.focus===id} click={click} x={narrow?(a?14:278):x-112} y={narrow?31:taskY-taskH/2}>
+   <rect width={narrow?98:224} height={narrow?71:taskH} rx="10" fill={active?'#1a1b31':'#111925'} stroke={active?'#796ca9':state==='就绪'?'#8e7756':'#314259'}/>
+   {explainReady&&a&&<rect x="-4" y="-4" width={narrow?106:232} height={narrow?79:taskH+8} rx="13" fill="none" stroke={G} strokeDasharray="4 3"/>}
    {narrow?<><Txt x={49} y={20} size={15}>{id+' · '+(a?'读文件':'计算')}</Txt><Txt x={49} y={41} c={col} size={14}>{state}</Txt><Txt x={49} y={61} c={D} mono size={14} max={86}>{left}</Txt></>:<>
-     <rect x="14" y="16" width="47" height="56" rx="7" fill={active?'url(#osTile)':'#1d2439'} stroke={active?'#675988':'#333f5a'}/>
-     <Txt x={38} y={52} mono size={24} c={active?'#d2bfff':'#b1afd9'}>{id}</Txt>
-     <Txt x={76} y={34} size={17} bright align="start">{name}</Txt>
-     <circle cx="80" cy="59" r="3.5" fill={col}/><Txt x={91} y={64} c={col} size={14} align="start">{state}</Txt>
-     <Txt x={214} y={64} c={D} mono size={13} align="end" max={68}>{left}</Txt>
+     <rect x="11" y={taskH/2-25} width="44" height="50" rx="7" fill={active?'url(#osTile)':'#1d2439'} stroke={active?'#675988':'#333f5a'}/>
+     <Txt x={33} y={taskH/2+8} mono size={24} c={active?'#d2bfff':'#b1afd9'}>{id}</Txt>
+     <Txt x={66} y={taskH/2-7} size={18} bright align="start">{name}</Txt>
+     <circle cx="69" cy={taskH/2+14} r="3.5" fill={col}/><Txt x={79} y={taskH/2+20} c={col} size={16} align="start">{state}</Txt>
+     <Txt x={213} y={taskH/2+20} c={D} mono size={16} align="end" max={82}>{left}</Txt>
    </>}
    </Hot>
  }
  const devices=[['disk','磁盘',io],['cpu','处理器',machine],['memory','主存',mb]]
- return <><Diagram width={narrow?390:960} height={narrow?298:440} title="进程、调度器、磁盘、处理器与内存">
+ const options=b.frame.question?.options?.map(o=>typeof o==='string'?o:o[0])??[]
+ const canPick=options.includes('A')&&options.includes('B')
+ const canInspect=t>=1&&r.mapping.length>0&&availableBytes(r,t)>0
+ const guide=blind
+   ? canPick?'点 A 或 B 作答'+(options.includes('idle')?'，空闲请用选项':''):''
+   : (narrow?'点进程看调度':'点 A 或 B 看调度')+' · 磁盘查请求'+(canInspect?' · 主存查字节':'')
+ return <><Diagram width={narrow?390:960} height={narrow?298:short?335:440} title="进程、调度器、磁盘、处理器与内存">
+  {guide&&<Txt x={narrow?376:934} y={narrow?20:short?21:28} c={D} align="end" size={narrow?13:16} max={narrow?257:700}>{guide}</Txt>}
   {narrow?<><Txt x={14} y={20} c={P} size={13} align="start">OS   操作系统</Txt><Txt x={14} y={134} c={B} size={13} align="start">CO   计算机组成</Txt>
    <path d="M14 113H141 M253 113H376" stroke="#2b394e" strokeDasharray="3 4"/>
    <Wire d="M112 60H146" c={ca} on={ca!==M}/><Wire d="M244 60H278" c={cb} on={runB}/>
@@ -235,37 +250,40 @@ export function JointBoard(b:BoardProps){
    <Wire d="M61 262v7q0 9 10 9H319q10 0 10-9v-7" c={dc}/><Arrow x={329} y={264} deg={-90}/>
    <rect x="136" y="266" width="118" height="22" fill="#0c131d"/><Txt x={195} y={282} size={14} c={B} mono max={114}>{'DMA · '+m.dma+' B'}</Txt>
   </>:<>
-   <Txt x={29} y={28} mono c={P} align="start" bright>OS</Txt><Txt x={62} y={28} size={14} c={D} align="start">操作系统</Txt>
-   <Txt x={29} y={209} mono c={B} align="start" bright>CO</Txt><Txt x={62} y={209} size={14} c={D} align="start">计算机组成</Txt>
-   <path d="M29 174H441M519 174H931" stroke="#2a3a4f" strokeDasharray="4 6"/>
-   <Wire d="M295 98H397" c={ca} on={ca!==M}/><Wire d="M563 98H665" c={cb} on={runB}/>
-   <Arrow x={runA?312:382} y={98} deg={runA?180:0} c={ca}/><Arrow x={650} y={98} c={cb}/>
-   <Txt x={346} y={83} c={ca===M?D:ca} size={13}>{waiting?'等待 I/O':explainReady?'已在就绪队列':blind?'请求调度':m.a==='就绪'?'进入就绪队列':runA?'CPU 已分配':'读取结束'}</Txt>
-   <Txt x={614} y={83} c={runB?P:D} size={13}>{blind&&!explainRun?'请求调度':runB?'占用 CPU':m.b==='就绪'?'等待调度':'计算结束'}</Txt>
-   <Hot id="scheduler" label="调度器" x={480} y={98} active={b.focus==='scheduler'} click={click}>
-     <rect x="-83" y="-41" width="166" height="82" rx="10" fill="#1b1c30" stroke="#655d90"/>
-     <rect x="-78" y="-36" width="156" height="72" rx="7" fill="none" stroke="#b3a1ff10"/>
+   <Txt x={26} y={short?21:28} mono c={P} size={17} align="start" bright>OS</Txt><Txt x={62} y={short?21:28} size={16} c={D} align="start">操作系统</Txt>
+   <Txt x={26} y={sectionY+(short?23:35)} mono c={B} size={17} align="start" bright>CO</Txt><Txt x={62} y={sectionY+(short?23:35)} size={16} c={D} align="start">计算机组成</Txt>
+   <path d={`M26 ${sectionY}H368M592 ${sectionY}H934`} stroke="#2a3a4f" strokeDasharray="4 6"/>
+   <Wire d={`M272 ${taskY}H397`} c={ca} on={ca!==M}/><Wire d={`M563 ${taskY}H688`} c={cb} on={runB}/>
+   <Arrow x={runA?289:382} y={taskY} deg={runA?180:0} c={ca}/><Arrow x={673} y={taskY} c={cb}/>
+   <Txt x={335} y={taskY-12} c={ca===M?D:ca} size={16}>{waiting?'等待 I/O':explainReady?'已在就绪队列':blind?'请求调度':m.a==='就绪'?'进入就绪队列':runA?'CPU 已分配':'读取结束'}</Txt>
+   <Txt x={625} y={taskY-12} c={runB?P:D} size={16}>{blind&&!explainRun?'请求调度':runB?'占用 CPU':m.b==='就绪'?'等待调度':'计算结束'}</Txt>
+   <Hot id="scheduler" label="调度器" x={chipX} y={taskY} active={b.focus==='scheduler'} click={click}>
+     <rect x="-83" y={-schedulerH/2} width="166" height={schedulerH} rx="10" fill="#1b1c30" stroke="#655d90"/>
+     <rect x="-78" y={5-schedulerH/2} width="156" height={schedulerH-10} rx="7" fill="none" stroke="#b3a1ff10"/>
      <g transform="translate(-52 0)" strokeWidth="1.4" strokeLinejoin="round"><path d="M-16 4 0 12 16 4V10L0 18 -16 10Z" fill="#493e74" stroke="#8270bb"/><path d="M-16 -4 0 4 16 -4V2L0 10 -16 2Z" fill="#62538f" stroke="#a295d4"/><path d="M0 -18 16 -10 0 -2 -16 -10Z" fill="#7766b1" stroke="#d2c2ff"/></g>
-     <Txt x={-22} y={-3} c="#e2dcff" size={17} align="start" bright>调度器</Txt><Txt x={-22} y={19} c={P} align="start" mono>{r.policy}</Txt>
+     <Txt x={-22} y={-3} c="#e2dcff" size={18} align="start" bright>调度器</Txt><Txt x={-22} y={19} c={P} align="start" size={16} mono>{r.policy}</Txt>
    </Hot>
-   <Wire d="M468 139V218" c={P} on={runA||runB}/><Arrow x={468} y={205} deg={90} c={P}/>
-   <Wire d="M492 218V139" c={cc} dash on={irq}/><Arrow x={492} y={152} c={cc} deg={-90}/>
-   <Txt x={449} y={179} c={P} size={14} align="end">{machine}</Txt><Txt x={510} y={179} size={14} c={irq?G:D} align="start">{irq?'响应中断':'内核入口'}</Txt>
-   <Wire d="M235 276H422" c={cc} on={irq} dash/><Arrow x={406} y={276} c={cc}/>
-   <Txt x={329} y={257} c={irq?G:D}>{irq?'完成中断 · IRQ '+m.done:'中断请求 IRQ'}</Txt>
-   <Txt x={329} y={302} c={m.last&&!m.last.ok?R:D} size={14}>{m.last?`块 ${m.last.block} ${m.last.ok?'已完成':'出错'}`:t<1||m.pending?'尚无完成通知':'无设备请求'}</Txt>
-   <Wire d="M538 266H709" c={!blind&&t===r.resume?G:M} on={!blind&&t===r.resume}/><Wire d="M709 286H538" c={M}/>
-   <Arrow x={688} y={266} c={!blind&&t===r.resume?G:B}/><Arrow x={557} y={286} deg={180}/>
-   <Txt x={622} y={247} c={B}>内存总线</Txt><Txt x={622} y={311} c={D} size={14}>用户缓冲区</Txt>
-   <Wire d="M220 320V394Q220 414 240 414H720Q740 414 740 394V320" c={dc} on={waiting}/><Arrow x={716} y={414} c={dc}/>
-   <rect x="395" y="398" width="170" height="31" fill="#0c131d" rx="5"/><Txt x={480} y={419} c={dc===M?D:dc} size={16} mono>{'DMA · '+m.dma+' B'}</Txt>
+   <Wire d={`M468 ${taskY+schedulerH/2}V${hardwareY-chipRadius}`} c={P} on={runA||runB}/><Arrow x={468} y={hardwareY-chipRadius-12} deg={90} c={P}/>
+   <Wire d={`M492 ${hardwareY-chipRadius}V${taskY+schedulerH/2}`} c={cc} dash on={irq}/><Arrow x={492} y={taskY+schedulerH/2+13} c={cc} deg={-90}/>
+   <Txt x={450} y={sectionY+6} c={P} size={16} align="end">{machine}</Txt><Txt x={510} y={sectionY+6} size={16} c={irq?G:D} align="start">{irq?'响应中断':'内核入口'}</Txt>
+   <Wire d={`M${diskPort} ${hardwareY}H${chipPort}`} c={cc} on={irq} dash/><Arrow x={chipPort-16} y={hardwareY} c={cc}/>
+   <Txt x={319} y={hardwareY-17} c={irq?G:D} size={16}>{irq?'完成中断 · IRQ '+m.done:'中断请求 IRQ'}</Txt>
+   <Txt x={319} y={hardwareY+25} c={m.last&&!m.last.ok?R:D} size={16}>{m.last?`块 ${m.last.block} ${m.last.ok?'已完成':'出错'}`:t<1||m.pending?'尚无完成通知':'无设备请求'}</Txt>
+   <Wire d={`M${chipX+chipRadius} ${hardwareY-10}H${memoryPort}`} c={!blind&&t===r.resume?G:M} on={!blind&&t===r.resume}/><Wire d={`M${memoryPort} ${hardwareY+10}H${chipX+chipRadius}`} c={M}/>
+   <Arrow x={memoryPort-21} y={hardwareY-10} c={!blind&&t===r.resume?G:B}/><Arrow x={chipX+chipRadius+19} y={hardwareY+10} deg={180}/>
+   <Txt x={635} y={hardwareY-26} c={B} size={16}>内存总线</Txt><Txt x={635} y={hardwareY+34} c={D} size={16}>用户缓冲区</Txt>
+   <g data-link="dma">
+    <Wire d={`M${diskX+39*scale} ${dmaPortY}H237Q252 ${dmaPortY} 252 ${dmaPortY+15}V${dmaY-15}Q252 ${dmaY} 267 ${dmaY}H693Q708 ${dmaY} 708 ${dmaY-15}V${dmaPortY+15}Q708 ${dmaPortY} 723 ${dmaPortY}H${memoryX-54*scale}`} c={dc} on={waiting}/>
+    <Arrow x={708} y={dmaPortY+23} c={dc} deg={-90}/>
+   </g>
+   <rect x="387" y={dmaY-15} width="186" height="30" fill="#0c131d" rx="5"/><Txt x={chipX} y={dmaY+6} c={dc===M?D:dc} size={17} mono>{'DMA · '+m.dma+' B'}</Txt>
   </>}
   {task(true)}{task(false)}
-  {devices.map(([id,name,sub],i)=><Hot key={id} id={id} hold={id==='disk'?hold:undefined} label={name} x={narrow?61+i*134:180+i*300} y={narrow?182:276} active={b.focus===id} click={click}>
-    <rect x={narrow?-52:-74} y={narrow?-39:-60} width={narrow?104:148} height={narrow?118:175} rx="8" fill="transparent"/>
-    <g transform={narrow?'scale(.59)':undefined} pointerEvents="none">{i===0?<Disk active={waiting}/>:i===1?<Chip compact={narrow} active={!blind&&m.running!=='idle'}/>:<Memory active={!!m.copied}/>}</g>
-    <Txt x={0} y={narrow?54:78} size={narrow?14:17} bright>{name}</Txt><Txt x={0} y={narrow?73:103} max={narrow?107:153} c={i===1?B:D} size={14}>{sub}</Txt>
+  {devices.map(([id,name,sub],i)=><Hot key={id} id={id} hold={id==='disk'?hold:undefined} label={name} x={narrow?61+i*134:diskX+i*320} y={narrow?182:hardwareY} active={b.focus===id} click={click}>
+    <rect x={narrow?-52:-78} y={narrow?-39:short?-51:-60} width={narrow?104:156} height={narrow?118:short?150:175} rx="8" fill="transparent"/>
+    <g transform={narrow?'scale(.59)':short?`scale(${scale})`:undefined} pointerEvents="none">{i===0?<Disk active={waiting}/>:i===1?<Chip compact={narrow||short} active={!blind&&m.running!=='idle'}/>:<Memory active={!!m.copied}/>}</g>
+    <Txt x={0} y={narrow?54:short?66:78} size={narrow?14:18} bright>{name}</Txt><Txt x={0} y={narrow?73:short?89:104} max={narrow?107:164} c={i===1?B:D} size={narrow?14:16}>{sub}</Txt>
   </Hot>)}
-  {!narrow&&<g pointerEvents="none"><Pin x={295} y={98} c={ca}/><Pin x={397} y={98} c={ca}/><Pin x={563} y={98} c={cb}/><Pin x={665} y={98} c={cb}/><Pin x={235} y={276} c={cc}/><Pin x={422} y={276} c={cc}/></g>}
+  {!narrow&&<g pointerEvents="none"><Pin x={272} y={taskY} c={ca}/><Pin x={397} y={taskY} c={ca}/><Pin x={563} y={taskY} c={cb}/><Pin x={688} y={taskY} c={cb}/><Pin x={diskPort} y={hardwareY} c={cc}/><Pin x={chipPort} y={hardwareY} c={cc}/></g>}
  </Diagram>{peek&&<DeviceVisits b={b} peek/>}</>
 }
