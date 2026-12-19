@@ -1,0 +1,33 @@
+# Local development and QA
+node_modules/
+dist/
+.cache/
+.vite/
+*.tsbuildinfo
+*.log
+test-results/
+playwright-report/
+.env
+.env.*
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Generated course reports, worksheets and screenshots
+COVERAGE.md
+docs/*
+!docs/images/
+!docs/images/*.png
+!docs/images/*.webp
+
+# Local packages
+*.msi
+*.msm
+*.pdb
+*.exe
+*.dll
+*.zip
+*.nupkg
+*.wixobj
+*.wixpdb

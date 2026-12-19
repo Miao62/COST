@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "purpose": "独立回归期望值。用于验收和测试，不作为应用的运行数据或算法。原文另有完整覆盖要求。区间均左闭右开，地址和指令字用十六进制字符串。",
+  "jointRead": {
+    "source": "OS-A",
+    "input": {"cpuCount":1,"arrivalsMs":{"A":0,"B":0},"first":"A","aCpuBurstsMs":[1,1],"bCpuMs":6,"switchCostMs":0,"irqCostMs":0,"fd":3,"fileOffset":150000,"userVA":"0x4FF0","requestedBytes":32,"pageBytes":4096,"blockBytes":512,"msPerBlock":1,"framesByVPN":{"4":2,"5":9}},
+    "expected": [
+      {"cache":"cold","policy":"FCFS","diskBlocks":[700,710,900,901],"irq":4,"dmaBytes":2048,"aBlockedMs":4,"aReadyMs":2,"aReturnMs":8,"bFinishMs":7,"runningAt5":"B"},
+      {"cache":"cold","policy":"SRTF","diskBlocks":[700,710,900,901],"irq":4,"dmaBytes":2048,"aBlockedMs":4,"aReadyMs":0,"aReturnMs":6,"bFinishMs":8,"runningAt5":"A"},
+      {"cache":"index","policy":"FCFS","diskBlocks":[900,901],"irq":2,"dmaBytes":1024,"aBlockedMs":2,"aReadyMs":4,"aReturnMs":8,"bFinishMs":7,"runningAt5":"B"},
+      {"cache":"index","policy":"SRTF","diskBlocks":[900,901],"irq":2,"dmaBytes":1024,"aBlockedMs":2,"aReadyMs":0,"aReturnMs":4,"bFinishMs":8,"runningAt5":"B"},
+      {"cache":"all","policy":"FCFS","diskBlocks":[],"irq":0,"dmaBytes":0,"aBlockedMs":0,"aReadyMs":0,"aReturnMs":2,"bFinishMs":8,"runningAt5":"B"}
+    ],
+    "onSuccess":{"returnBytes":32,"fileOffset":150032,"byteChecks":[
+      {"ordinal":1,"value":"0xF0","va":"0x4FF0","pa":"0x2FF0","diskBlock":900,"offsetInBlock":496},
+      {"ordinal":16,"value":"0xFF","va":"0x4FFF","pa":"0x2FFF","diskBlock":900,"offsetInBlock":511},
+      {"ordinal":17,"value":"0x00","va":"0x5000","pa":"0x9000","diskBlock":901,"offsetInBlock":0},
+      {"ordinal":32,"value":"0x0F","va":"0x500F","pa":"0x900F","diskBlock":901,"offsetInBlock":15}
+    ]},
+    "invalidDescriptor":{"inputFd":9,"unopened":true,"deviceRequests":0,"originalFileOffset":150000}
+  },
+  "pipeline": {
+    "source":"CO-6F",
+    "preset":"H1",
+    "input":{"programWords":["0x8C220000","0x8C230004","0x00432020","0xAC240008"],"R1":"0x100","word100H":7,"word104H":5,"word108H":"0xDEADBEEF","readAfterWriteSameCycle":true,"includesStoreDataForwardingWhenEnabled":true,"coldExtraCycles":6,"cacheLineBytes":16},
+    "expected":[
+      {"forward":true,"cold":false,"writeCycle":8,"drainCycle":9},
+      {"forward":false,"cold":false,"writeCycle":11,"drainCycle":12},
+      {"forward":true,"cold":true,"writeCycle":14,"drainCycle":15},
+      {"forward":false,"cold":true,"writeCycle":17,"drainCycle":18}
+    ],
+    "baseline":{"cycle4":{"I2_EX_EA":"0x104","I3_stage":"ID"},"cycle5":{"EX":"bubble","I3_stage":"ID"},"cycle6":{"I3_operands":[7,5]},"writesAt108H":1,"word108H":12,"bytesAt108H":["0x0C","0x00","0x00","0x00"]},
+    "independentEdits":[
+      {"change":{"I3_word":"0x00432022"},"expectedWord108H":2},
+      {"change":{"I2_offset":0},"expectedWord108H":14},
+      {"change":{"word104H":-3},"expectedWord108H":4}
+    ],
+    "H2":{"model":"CO.md 6F 第 5 项，分支在 MA 决定转移","taken":{"memory108HUnchanged":true,"wrongPathException":false,"R5":"0x80000000"}}
+  },
+  "copyFile": {
+    "source":"OS-02.1",
+    "input":{"file":"COSMOS","bufferBytes":4,"initialDestination":"","opens":2,"closes":2},
+    "expected":[
+      {"writeLimitBytes":null,"readReturns":[4,2,0],"writeReturns":[4,2],"syscalls":9,"modeTransitions":18,"destination":"COSMOS"},
+      {"writeLimitBytes":2,"readReturns":[4,2,0],"writeReturns":[2,2,2],"syscalls":10,"modeTransitions":20,"destination":"COSMOS"}
+    ],
+    "emptyFile":{"syscalls":5,"readReturns":[0],"writeReturns":[]}
+  },
+  "processState":{"source":"OS-03.1","note":"本题独立于 OS-A，切勿复用 A 的阻塞时长。","input":{"policy":"FCFS","A_cpu_io_cpu_ms":[2,3,1],"B_cpu_ms":5,"arrivalsMs":[0,0],"first":"A"},"expected":{"aBlocked":[2,5],"aReady":[5,7],"aServiceMs":3,"aFinishMs":8}},
+  "scheduling":{"source":"OS-05.1","input":{"arrivalBurstMs":[[0,7],[2,4],[4,1],[5,4]],"switchMs":0,"tie":"保持当前运行者，队列按先入先出"},"expected":[
+    {"policy":"FCFS","cpu":[1,2,3,4],"edgesMs":[0,7,11,12,16],"meanWaitMs":4.75},
+    {"policy":"SJF","cpu":[1,3,2,4],"edgesMs":[0,7,8,12,16],"meanWaitMs":4},
+    {"policy":"SRTF","cpu":[1,2,3,2,4,1],"edgesMs":[0,2,4,5,7,11,16],"meanWaitMs":3}
+  ]},
+  "replacement":{"source":"OS-09.2","input":{"emptyFrames":3,"references":[1,2,3,1,4,2,5],"clock":"首指针 0，装入置 A 并前移，命中置 A 不移指针"},"expected":{"hitAt4":true,"victimAt5":{"FIFO":1,"LRU":2,"CLOCK":1},"victimAt7":{"FIFO":2,"CLOCK":3}}},
+  "allocation":{"source":"OS-11.2","input":{"blocks":16,"blockBytes":4096,"occupied":[4,5,6,10,11,12],"requestedBytes":28672,"metadataOutside":true},"expected":{"initialFree":10,"largestRun":4,"contiguousSuccess":false,"freeAfterContiguousFailure":10,"freeAfterFAT":3,"inBlockLink4B_blocksNeeded":8,"freeAfterSingleIndex":2}}
+}

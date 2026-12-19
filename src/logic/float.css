@@ -1,0 +1,47 @@
+.float-bits{display:flex;gap:6px;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:5px;scrollbar-width:thin}
+.float-field{--fill:#14253a;--stroke:#2e4c68;--text:#acd8ff;display:flex;flex-direction:column;gap:4px}
+.float-field.s{--fill:#372b19;--stroke:#735b34;--text:#edc483}
+.float-field.e{--fill:#212442;--stroke:#454b79;--text:#bcbfff}
+.float-field.j{--fill:#113133;--stroke:#346468;--text:#77e0d9}
+.float-field>small{color:var(--text);white-space:nowrap;font:12px var(--ui);text-align:center}
+.float-field>div{display:flex;gap:1px}
+.hw .float-field button{flex:1 1 20px;border-radius:3px;background:var(--fill);border-color:var(--stroke);color:var(--text);padding:4px 0;display:flex;flex-direction:column;gap:4px;font:18px var(--mono)}
+.float-field button span{font:10px var(--mono);opacity:.8}
+.hw .float-field button:hover{border-color:var(--gold)}
+.float-neighbors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:relative}
+.float-neighbors button{flex-direction:column;gap:4px;min-width:0}
+.float-neighbors button>code{font:16px var(--mono);color:var(--blue)}
+.float-neighbors button[aria-pressed=true]>code{color:var(--gold)}
+.float-neighbors button span{font:13px var(--mono)}
+.float-neighbors button>*{max-width:100%;overflow-wrap:anywhere}
+.float-domains{display:grid;grid-template-columns:1fr 2.6fr 2.6fr 1fr 1fr 1fr 2.6fr 2.6fr 1fr;align-items:stretch;gap:2px;overflow-x:auto}
+.float-domains span{font:12px var(--ui);display:flex;align-items:center;justify-content:center;padding:2px;color:#dda799;background:#281e20}
+.float-domains button{min-width:65px;border-radius:2px;font:12px/1.4 var(--mono);padding:4px}
+.float-budget{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.float-budget input{flex:1;accent-color:#b1abfa;cursor:ew-resize;min-width:90px}
+.float-budget b{font:16px var(--mono);color:var(--blue)}
+.float-format .ar-clue{flex-wrap:wrap}
+.float-format .ar-clue code{font:15px/1.45 var(--mono)}
+@media(max-width:750px){.float-neighbors{grid-template-columns:1fr}.float-neighbors button{flex-direction:row;flex-wrap:wrap;justify-content:space-between}.float-neighbors button>*{max-width:55%}.float-domains{grid-template-columns:repeat(3,1fr)}}
+
+.float-operands{display:grid;grid-template-columns:1fr 1fr;column-gap:44px;position:relative}
+.float-operands>b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:22px var(--mono);color:var(--gold)}
+.float-operands>div{min-width:0;display:grid;gap:6px}
+.float-operands>div>div{display:flex;gap:6px;min-width:0}
+.float-operands code{font:16px/1.4 var(--mono);padding:6px 9px;background:#131f2e;border-top:2px solid #7ca4d2;color:var(--blue);overflow-wrap:anywhere;flex:1}
+.float-operands code:first-child{flex:none;min-width:78px;color:#b7b4ff;border-color:#777ccc;background:#1b1d36}
+.float-track{display:grid;grid-template-columns:3fr 7fr;gap:8px}
+.float-track>div{display:flex;align-items:center;gap:14px;padding:8px 10px;min-width:0;background:#152438;border-left:2px solid var(--blue)}
+.float-track>div:first-child{background:#20223e;border-color:#8b92d7}
+.float-track code{font:17px/1.5 var(--mono);color:#d6ebff}
+.float-track small{flex:none}
+.float-track p{grid-column:1/-1;color:var(--gold)}
+.float-rounds{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.float-rounds button{flex-direction:column;gap:2px}
+.float-rounds code{font:16px var(--mono);overflow-wrap:anywhere;max-width:100%}
+.float-grs button{gap:10px}
+.float-grs button b{font:16px var(--mono)}
+.float-steps .ar-work-scroll{max-height:240px}
+.float-steps .ar-work td code{white-space:normal;word-break:break-all}
+@media(max-width:1100px){.float-rounds{grid-template-columns:repeat(2,minmax(0,1fr))}.float-operands code{font-size:14px}.float-track>div{flex-wrap:wrap;gap:5px}.float-operands>div>div{flex-wrap:wrap}}
+@media(max-width:690px){.float-operands{grid-template-columns:1fr;row-gap:19px}.float-track{grid-template-columns:1fr}.float-operands>b{font-size:16px}.float-operands code:first-child{min-width:55px}.float-rounds code{font-size:14px}}

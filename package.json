@@ -1,0 +1,37 @@
+{
+  "name": "cost-lab",
+  "private": true,
+  "version": "1.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build",
+    "standalone": "npm run build",
+    "examples": "tsx scripts/examples.ts",
+    "package:offline": "npm run standalone && npm run examples && python scripts/package-offline.py",
+    "test:package": "node scripts/portable-ui.mjs --package",
+    "test:course-ui": "node scripts/course-ui.mjs",
+    "test:portable": "node scripts/portable-ui.mjs",
+    "coverage:course": "tsx scripts/coverage.ts"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/noto-sans-math": "^5.3.1",
+    "@fontsource/noto-sans-sc": "^5.3.2",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "lucide-react": "^0.577.0",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "5.9",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^4.1.12"
+  }
+}

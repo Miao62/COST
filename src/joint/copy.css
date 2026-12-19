@@ -1,0 +1,33 @@
+.callview{display:grid;grid-template-columns:clamp(140px,17%,210px) minmax(0,1fr);gap:20px;line-height:1.55;max-width:100%;padding:0 var(--g) 20px}
+.callview section,.call-start{min-width:0}
+.callview h3{color:var(--ink);font-size:16px;margin:0 0 12px;font-weight:500}
+.call-start{border-right:1px solid var(--line);padding:4px 14px 0 0}
+.call-start .launch-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.call-start ol{padding:0 0 0 19px;margin:20px 0;color:var(--dim);font-size:13px}
+.call-start li{position:relative;padding:8px 0;list-style:none}
+.call-start li:before{content:"";position:absolute;left:-16px;top:16px;width:6px;height:6px;border:1px solid var(--purple,#b899ef);border-radius:50%}
+.call-start li:not(:last-child):after{content:"";position:absolute;left:-13px;top:25px;bottom:-12px;border-left:1px solid #475476}
+.call-timeline h3{margin:0 0 2px}
+.call-rule,.call-rule div,.call-caption,.call-points{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.call-rule{justify-content:space-between;color:var(--dim);font-size:13px;margin-bottom:9px}
+.call-rule code,.call-caption code{color:var(--gold)}
+.call-viewport{max-width:100%;overflow-x:auto;position:relative;border-block:1px solid var(--line);padding-bottom:4px}
+.call-grid{display:grid;gap:3px;align-items:stretch;min-width:100%;font-size:13px}
+.call-band{display:contents}
+.call-key{position:sticky;left:0;padding:7px 0 7px 6px;background:#0e1724;color:#c1cbda;z-index:1;display:flex;align-items:center}
+.call-col{color:var(--dim);padding:6px 0;font-size:12px;justify-content:center}
+.call-col.current{color:var(--gold);border-bottom:2px solid var(--gold)}
+.call-band button{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:5px 3px;min-height:49px;color:#9abfe4;background:#142538;border:1px solid transparent;border-radius:4px;line-height:1.4}
+.call-band button small{font-size:11px;color:var(--dim)}
+.call-band.r1 button{background:#151f30;color:#c4d7eb}
+.call-band.r2 button{background:#211d37;color:#b8a8ef}
+.call-band.r3 button{background:#2c261e;color:#e9ca91}
+.call-band.r3 button:disabled{background:#0e151f;color:#42556a}
+.call-band button[aria-pressed=true]:enabled{border-color:#9d8055;color:var(--gold)}
+.call-band button:hover:enabled,.call-band button.spot{background:#382f22;color:#f7ce92}
+.call-points button,.call-start .launch-options button{justify-content:center;padding:5px 10px;font-size:12px}
+.callview button[aria-pressed=true].smallButton{border-color:#856c46;color:var(--gold);background:#302820}
+.call-caption{padding:13px 0 10px;font-size:14px}
+.call-caption code{margin-right:auto;overflow-wrap:anywhere}
+.callview p{font-size:13px;line-height:1.65;color:#b2c1d4;margin-top:10px}
+@media(max-width:840px){.callview{grid-template-columns:minmax(0,1fr);gap:14px}.call-start{border-right:none;padding:0}.call-start .launch-options{grid-template-columns:repeat(4,minmax(0,1fr))}.call-start ol{display:none}.callview h3{font-size:14px}.call-grid{font-size:12px}.call-start .launch-options button{padding:6px 3px}}

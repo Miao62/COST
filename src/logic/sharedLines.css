@@ -1,0 +1,59 @@
+.tri-lab{gap:10px;container:tri / inline-size}
+.tri-dir{display:flex;align-items:center;gap:10px;color:var(--gold)}
+.tri-dir input{width:84px;accent-color:var(--gold);cursor:ew-resize}
+.tri-diagram{display:grid;grid-template-columns:94px minmax(0,1fr);color:#adbed1}
+.tri-diagram svg{width:100%;height:121px;display:block}
+.tri-side{display:flex;flex-direction:column;justify-content:space-around;gap:2px;align-items:flex-start;font-size:13px;color:var(--dim)}
+.tri-ports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tri-port{margin:0 6px;display:grid;align-items:center;justify-items:stretch;padding:7px 10px 8px;gap:7px;border-radius:7px;border:1px solid #293a4e;background:#101a27}
+.tri-port.in-use{border-color:#476483}
+.tri-ports.onchip{outline:1px dashed #6b84a5;outline-offset:3px;border-radius:6px}
+.tri-ports.link .tri-port:nth-child(-n+2){background:#14273b;border-bottom:2px solid #729fd1}
+.tri-ports.link .tri-port:nth-child(n+3){background:#221f36;border-bottom:2px solid #9888d7}
+.tri-port .tri-id{padding:2px 4px;width:100%;background:none;border-color:transparent;justify-content:space-between}
+.tri-port .tri-id:hover{border-color:var(--line)}
+.tri-port.in-use small{color:#a4c8f1}
+.tri-port label,.tri-dbr{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0 3px}
+.tri-dbr{font-size:14px;color:#a8b6c7}
+.tri-dbr code:first-child{color:var(--blue)}
+.tri-port label input{flex:1;min-width:36px;width:30%;accent-color:var(--gold);height:20px;cursor:ew-resize}
+.tri-port label button{font:13px var(--mono);padding:5px 8px}
+.tri-signals{padding-top:9px;gap:5px;justify-content:stretch}
+.tri-signals span{display:flex;gap:5px;align-items:center;font-size:13px;line-height:1;height:34px}
+.tri-signals code{font-size:12px}
+.tri-word{gap:8px;align-items:center}
+.tri-word>div:first-child{display:grid;gap:4px;font-size:16px;color:var(--gold)}
+.tri-word .hw-tools{gap:5px;flex:1;justify-content:center}
+.tri-word button{padding:3px 5px;flex-direction:column;gap:2px;min-width:35px;flex:1;max-width:58px;font:16px var(--mono);color:var(--blue)}
+.tri-word button.bad code,.tri-risk{color:var(--red)}
+.tri-word button:disabled{opacity:.92}
+.tri-drivers{padding:7px;border-block:1px solid var(--line);font-size:13px}
+.tri-log{font-size:13px;color:#94abc6}
+@container tri (width < 790px){
+ .tri-port {margin:0 3px;padding:7px 4px}
+ .tri-port .tri-id strong{font-size:13px}
+ .tri-dbr{flex-direction:column;gap:3px}
+ .tri-diagram{grid-template-columns:64px minmax(0,1fr)}
+ .tri-signals span{flex-direction:column;align-items:flex-start;gap:3px}
+ .tri-port label button{padding:4px}
+ .tri-side{font-size:12px}
+ .tri-ports .tri-id{flex-wrap:wrap}
+}
+@container tri (width < 550px){
+ .tri-diagram{grid-template-columns:1fr}
+ .tri-side{display:none}
+ .tri-signals{display:flex;grid-row:3;flex-direction:row;justify-content:space-around;gap:12px;align-items:center;padding-top:0}
+ .tri-dbr code:last-child{font-size:10px}
+ .tri-ports .tri-id{flex-direction:column;gap:4px;padding:2px}
+ .tri-port label{flex-direction:column}
+ .tri-port label input{width:100%;max-width:60px}
+ .tri-port label button{min-width:42px}
+ .tri-port{margin:0 2px;min-width:0;padding-inline:0}
+ .tri-port .tri-dbr{padding:0}
+ .tri-word .hw-tools{flex-basis:100%;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;order:3}
+ .tri-word button{min-width:0;padding:4px 1px}
+}
+@container tri (width < 310px){
+ .tri-dbr code:last-child{display:none}
+ .tri-port .tri-id strong{font-size:12px}
+}

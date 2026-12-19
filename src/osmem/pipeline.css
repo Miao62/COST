@@ -1,0 +1,165 @@
+/* CO-6F. The two inspections share one narrow column in the system inspector. */
+.om-pl {
+  --pl-blue: var(--blue, #84c3fc);
+  --pl-brass: var(--gold, #efc47f);
+  --pl-dim: #a6b9cf;
+  --pl-green: #8bd7c4;
+  --pl-rose: #f1aaa1;
+  --pl-grid: #293d53;
+  container-type: inline-size;
+  margin-top: 9px;
+  font: 13px/1.55 var(--ui);
+  color: var(--pl-dim);
+  min-width: 0;
+}
+.om-pl button {font: inherit;color: inherit;cursor: pointer;line-height: 1.45}
+.om-pl button:disabled {cursor: default;color: #8394aa}
+.om-pl button:focus-visible, .om-pl-track:focus-visible {
+  outline: 2px solid var(--pl-blue);
+  outline-offset: 2px;
+}
+.om-pl code {font: 13px/1.55 var(--mono);color: #d5e6fa;white-space: normal;word-break: break-word}
+.om-pl-headers, .om-pl-pair, .om-pl-tabs {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px;
+}
+.om-pl-headers button {
+  background: #111e2d;
+  color: #b9d7f6;
+  border: 1px solid #2e455e;
+  border-radius: 5px;
+  min-height: 31px;
+  padding: 4px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+}
+.om-pl-headers button span {
+  display: inline-block;
+  font: 17px/1 var(--ui);
+  transform: translateY(-2px);
+}
+.om-pl-headers button[aria-expanded=true] span {transform: translateY(2px) rotate(180deg)}
+.om-pl-headers button[aria-expanded=true], .om-pl-segment button[aria-pressed=true],
+.om-pl-tabs button[aria-pressed=true] {
+  background: #1a3148;
+  border-color: #5884ac;
+  color: var(--pl-blue);
+}
+.om-pl-panel {padding: 10px 0 2px;display: grid;gap: 8px;grid-template-columns: minmax(0,1fr)}
+.om-pl-heading {color: #c1d7ed}
+.om-pl-line {display: flex;align-items: center;justify-content: space-between;gap: 5px;min-width: 0;flex-wrap: wrap}
+.om-pl-tag {color: var(--pl-green)}
+.om-pl [data-status=hold], .om-pl [data-status=bubble], .om-pl [data-status=busy] {color: var(--pl-brass)}
+.om-pl [data-status=cancel], .om-pl button.om-pl-cancel, .om-pl-trial[data-ok=false] strong {color: var(--pl-rose)}
+.om-pl button.om-pl-cancel {text-align: left;line-height: 1.6}
+.om-pl-segment {display: flex;align-items: center;gap: 3px}
+.om-pl-segment button {padding: 3px 9px;border: 1px solid var(--pl-grid);border-radius: 4px;min-height: 28px}
+.om-pl-tabs {grid-template-columns: repeat(4,minmax(0,1fr));gap: 4px}
+.om-pl-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+  border-radius: 4px;
+  border: 1px solid var(--pl-grid);
+}
+.om-pl-tabs button code {white-space: nowrap}
+.om-pl-tabs span {font: 13px/1.45 var(--mono)}
+.om-pl-tabs button[aria-pressed=true] code {color: var(--pl-blue)}
+.om-pl-fields {border-block: 1px solid var(--pl-grid);padding-block: 3px}
+.om-pl-fields>div {display: flex;align-items: baseline;gap: 6px;justify-content: space-between;padding: 1px 0}
+.om-pl-fields>div span {flex-shrink: 0}
+.om-pl-fields>div code {text-align: right}
+.om-pl-fields .om-pl-bundles {flex-wrap: wrap;justify-content: flex-start;gap: 2px 13px;margin-top: 2px}
+.om-pl-bundles code {color: var(--pl-blue)}
+.om-pl-explain, .om-pl-trial, .om-pl-hint {line-height: 1.6;color: var(--pl-dim)}
+.om-pl button.om-pl-link {color: var(--pl-blue);padding: 2px 0}
+.om-pl button.om-pl-link:disabled {color: #8ca0b8}
+.om-pl-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font: 13px/1.55 var(--mono);
+  color: #d5e6fa;
+  border-radius: 4px;
+  background: #101d2d;
+  border: 1px solid var(--pl-grid);
+  min-height: 34px;
+  padding: 4px 6px;
+}
+.om-pl-pair {margin: 8px 0}
+.om-pl .om-pl-point {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--pl-grid);
+}
+.om-pl-point code {color: var(--pl-blue)}
+.om-pl-point:disabled code {color: #96a8bf}
+.om-pl-clock {margin: 8px 0;border-radius: 4px;border: 1px solid var(--pl-grid);overflow: hidden}
+.om-pl-clock>div {display: grid;grid-template-columns: minmax(45px,auto) 1fr 1fr;text-align: center}
+.om-pl-clock>div>* {padding: 2px 4px;align-content: center}
+.om-pl-clock>div>:nth-child(2) {background: #1c1f26;border-right: 1px dashed #5a6982}
+.om-pl-clock>div>:last-child {background: #122129}
+.om-pl-clock button {font: 13px/1.6 var(--mono);text-decoration: underline;text-underline-offset: 3px}
+.om-pl-clock>div button:nth-child(2) {color: var(--pl-brass)}
+.om-pl-clock>div button:last-child {color: var(--pl-green)}
+.om-pl-ruler {margin-top: 8px;border-top: 1px solid var(--pl-grid);padding-top: 7px}
+.om-pl-track {
+  position: relative;
+  cursor: ew-resize;
+  height: 82px;
+  touch-action: none;
+  user-select: none;
+  margin: 4px 6px 5px;
+}
+.om-pl-track svg {position: absolute;inset: 22px 0 auto;width: 100%;height: 56px;pointer-events: none}
+.om-pl-tick {
+  font: 13px/1.4 var(--mono);
+  color: var(--pl-dim);
+  position: absolute;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.om-pl-node {
+  width: 11px;
+  height: 11px;
+  background: var(--pl-blue);
+  border-radius: 50%;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%,-50%);
+}
+.om-pl-handle {
+  width: 15px;
+  height: 15px;
+  background: #111e2d;
+  border: 3px solid var(--pl-green);
+  box-shadow: 0 0 0 4px #82cfbd22;
+}
+.om-pl-handle[data-ok=false] {border-color: var(--pl-rose);box-shadow: 0 0 0 4px #eea69c26}
+.om-pl-trial strong {font-weight: 500;color: var(--pl-green)}
+.om-pl-hint {margin-top: 5px}
+@media (hover:hover) {
+  .om-pl button:not(:disabled):hover {color: #e0f0ff;border-color: #80aed3}
+}
+@container (max-width: 240px) {
+  .om-pl-tabs {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .om-pl-headers button,.om-pl .om-pl-point {padding-inline: 5px}
+}
+@container (min-width: 440px) {
+  .om-pl-panel {font-size: 14px}
+  .om-pl code,.om-pl-select,.om-pl-tabs span,.om-pl-tick {font-size: 14px}
+}
+@media (pointer:coarse) {
+  .om-pl-headers button,.om-pl-segment button,.om-pl-select {min-height: 39px}
+}

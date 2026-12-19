@@ -1,0 +1,30 @@
+.cost-board{gap:10px}
+.cost-columns,.cost-state{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+.cost-columns>div,.cost-state>div{display:grid;align-content:start;gap:8px;min-width:0}
+.cost-graph .hw-row code,.cost-state .hw-row code{font:18px var(--mono);color:var(--gold)}
+.cost-bars{display:grid;gap:3px}
+.cost-bars button{display:grid;grid-template-columns:50px 1fr 44px;padding:1px 8px;min-height:19px;align-items:center;border-color:transparent;background:#101a27}
+.cost-bars i{height:6px;background:#5b98cf}
+.cost-bars .limit i{background:#e4be7f}
+.cost-bars small{font:12px var(--mono);text-align:left}
+.cost-bars code{font:14px var(--mono);text-align:right}
+.cost-bars .limit code,.cost-bars .limit small{color:var(--gold)}
+.cost-ruler{display:grid;gap:7px;border-top:1px solid #29374b;padding-top:10px}
+.cost-band{display:grid;grid-template-columns:25px 1fr 185px;align-items:center;font:15px var(--mono)}
+.cost-band>div{display:flex;align-items:stretch;min-width:0}
+.cost-band button{padding:5px 0;min-width:0;background:#2e314e;color:#cbceff;border:1px solid #484e76;border-radius:2px;font:13px var(--mono)}
+.cost-band:nth-child(2) button{background:#192e45;border-color:#315675;color:#b2d9fe}
+.cost-band button.busy{background:repeating-linear-gradient(125deg,#513e28 1px,#513e28 2px,#342b20 3px,#342b20 8px);border-color:#826b3f;color:#f1c98b}
+.cost-band>code{text-align:right}
+.cost-note{display:flex;gap:18px;align-items:center;background:#142234;padding:7px 10px;color:#bfd3e6;border-left:2px solid #ddb878}
+.cost-note strong{color:var(--gold);flex:none}
+.cost-added,.cost-budget,.cost-budget>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cost-added input{accent-color:#ebc58f;flex:1}
+.cost-ports{display:flex;gap:6px}
+.cost-ports span{display:flex;flex-direction:column;gap:4px;flex:1;padding:7px;background:#132335;text-align:center}
+.cost-ports code{font:17px var(--mono);color:#adcff2}
+.cost-board input:not([type=range]){flex:1;min-width:180px;font-size:14px;padding:7px}
+.cost-budget>div{background:#122238;flex:1;justify-content:space-between;padding:8px}
+.cost-budget>div.bad{background:#382429;color:var(--red)}
+.cost-board summary{cursor:pointer;color:var(--blue)}
+@media(max-width:860px){.cost-columns,.cost-state{grid-template-columns:1fr;row-gap:16px}.cost-band{grid-template-columns:20px 1fr}.cost-band>code{grid-column:2}.cost-note{flex-wrap:wrap;gap:6px}}

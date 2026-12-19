@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="04C19CAE-5001-49DD-9382-DA344C8767BB" Name="COS(T)" Version="1.0.1" Language="2052" Codepage="936"
+           Manufacturer="COS(T)" UpgradeCode="B9513DF6-74F0-494D-80D7-328E905D0983">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
+             Platform="x64" SummaryCodepage="936" Description="COS(T) 计组与操作系统实验工作台"/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 COS(T)。"/>
+    <Icon Id="LabIcon.ico" SourceFile="$(var.Payload)\..\COST.ico"/>
+    <Property Id="ALLUSERS" Value="2"/>
+    <Property Id="MSIINSTALLPERUSER" Value="1"/>
+    <Condition Message="请为当前用户安装 COS(T)。">Installed OR NOT ALLUSERS</Condition>
+    <Property Id="ARPPRODUCTICON" Value="LabIcon.ico"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Property Id="ARPCOMMENTS" Value="计组与操作系统实验工作台，包含课堂练习，可离线使用。"/>
+
+    <Property Id="FRAMEWORK">
+      <RegistrySearch Id="FrameworkVersion" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" Win64="yes"/>
+    </Property>
+    <Property Id="WV_MACHINE">
+      <RegistrySearch Id="WebViewSystem" Root="HKLM" Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" Win64="no"/>
+    </Property>
+    <Property Id="WV_USER">
+      <RegistrySearch Id="WebViewUser" Root="HKCU" Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" Win64="no"/>
+    </Property>
+    <Condition Message="请使用 Windows 10 或更高版本的 x64 系统。">Installed OR (VersionNT64 &gt;= 603)</Condition>
+    <Condition Message="请先安装 .NET Framework 4.8 或更高版本。">Installed OR (FRAMEWORK &gt;= "#528040")</Condition>
+    <Condition Message="请先安装 Microsoft Edge WebView2 运行时，再重新运行此安装包。">
+      Installed OR (WV_MACHINE AND WV_MACHINE &lt;&gt; "0.0.0.0") OR (WV_USER AND WV_USER &lt;&gt; "0.0.0.0")
+    </Condition>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+          <Directory Id="INSTALLFOLDER" Name="COST">
+            <Component Id="LabApp" Guid="B22F5C75-94CB-4F6B-9675-EF215A4AFD2F" Win64="yes">
+              <File Id="LabExe" KeyPath="yes" Source="$(var.Payload)\COS(T).exe" Checksum="yes"/>
+              <File Id="LabConfig" Source="$(var.Payload)\COS(T).exe.config"/>
+              <RemoveFolder Id="RemoveInstallFolder" On="uninstall"/>
+            </Component>
+            <Component Id="LabLibraries" Guid="821E24F9-0A03-46E6-A8C6-655EF2298A07" Win64="yes">
+              <File Id="Core" KeyPath="yes" Source="$(var.Payload)\Microsoft.Web.WebView2.Core.dll"/>
+              <File Id="Forms" Source="$(var.Payload)\Microsoft.Web.WebView2.WinForms.dll"/>
+              <File Id="Loader" Source="$(var.Payload)\WebView2Loader.dll"/>
+            </Component>
+            <Directory Id="Licenses" Name="licenses">
+              <Component Id="LabNotices" Guid="8A8B09E5-4E56-4712-9C71-4A4CEDA6B3A5" Win64="yes">
+                <File Id="Fonts" KeyPath="yes" Source="$(var.Payload)\licenses\OFL.txt"/>
+                <File Id="Dependencies" Source="$(var.Payload)\licenses\NOTICES.txt"/>
+                <File Id="WebViewLicense" Source="$(var.Payload)\licenses\WebView2-LICENSE.txt"/>
+                <File Id="WebViewNotices" Source="$(var.Payload)\licenses\WebView2-NOTICE.txt"/>
+                <RemoveFolder Id="RemoveLicenses" On="uninstall"/>
+              </Component>
+            </Directory>
+          </Directory>
+      </Directory>
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopLink" Guid="2F34E36C-33D4-4DCE-AA5F-F9AECEA1BA94" Win64="yes">
+          <RegistryValue Root="HKCU" Key="Software\COST\Desktop" Name="Desktop" Type="integer" Value="1" KeyPath="yes"/>
+          <Shortcut Id="DesktopShortcut" Name="COS(T)" Description="计组与操作系统实验工作台" Target="[INSTALLFOLDER]COS(T).exe"
+                    WorkingDirectory="INSTALLFOLDER" Advertise="no" Icon="LabIcon.ico" IconIndex="0">
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="COST.Lab.Desktop"/>
+          </Shortcut>
+        </Component>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartLink" Guid="14AACC3E-808D-4F97-AA5D-AF20B39CB148" Win64="yes">
+          <RegistryValue Root="HKCU" Key="Software\COST\Desktop" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
+          <Shortcut Id="StartShortcut" Name="COS(T)" Description="计组与操作系统实验工作台" Target="[INSTALLFOLDER]COS(T).exe"
+                    WorkingDirectory="INSTALLFOLDER" Advertise="no" Icon="LabIcon.ico" IconIndex="0">
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="COST.Lab.Desktop"/>
+          </Shortcut>
+        </Component>
+      </Directory>
+    </Directory>
+
+    <Feature Id="FullLab" Title="COS(T)" Level="1" Absent="disallow">
+      <ComponentRef Id="LabApp"/>
+      <ComponentRef Id="LabLibraries"/>
+      <ComponentRef Id="LabNotices"/>
+      <ComponentRef Id="DesktopLink"/>
+      <ComponentRef Id="StartLink"/>
+    </Feature>
+    <UIRef Id="CostSetup"/>
+  </Product>
+  <Fragment>
+    <UI Id="CostSetup">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Microsoft YaHei UI" Size="9"/>
+      <TextStyle Id="WixUI_Font_Title" FaceName="Microsoft YaHei UI" Size="10" Bold="yes"/>
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Microsoft YaHei UI" Size="13"/>
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal"/>
+      <Property Id="WixUI_Mode" Value="Minimal"/>
+      <DialogRef Id="ErrorDlg"/>
+      <DialogRef Id="FatalError"/>
+      <DialogRef Id="FilesInUse"/>
+      <DialogRef Id="MsiRMFilesInUse"/>
+      <DialogRef Id="PrepareDlg"/>
+      <DialogRef Id="ProgressDlg"/>
+      <DialogRef Id="ResumeDlg"/>
+      <DialogRef Id="UserExit"/>
+      <DialogRef Id="DiskCostDlg"/>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="1">NOT Installed</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2">Installed</Publish>
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999">1</Publish>
+    </UI>
+    <UIRef Id="WixUI_Common"/>
+  </Fragment>
+</Wix>
