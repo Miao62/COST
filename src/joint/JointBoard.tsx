@@ -235,7 +235,7 @@ export function JointBoard(b:BoardProps){
  const canInspect=t>=1&&r.mapping.length>0&&availableBytes(r,t)>0
  const guide=blind
    ? canPick?'点 A 或 B 作答'+(options.includes('idle')?'，空闲请用选项':''):''
-   : (narrow?'点进程看调度':'点 A 或 B 看调度')+' · 磁盘查请求'+(canInspect?' · 主存查字节':'')
+   : (b.focus?'':m.a==='就绪'?'点 A 或 B，查看进程状态':canInspect?'点主存，查看字节映射':'点磁盘，查看读取进度')
  return <><Diagram width={narrow?390:960} height={narrow?298:short?335:440} title="进程、调度器、磁盘、处理器与内存">
   {guide&&<Txt x={narrow?376:934} y={narrow?20:short?21:28} c={D} align="end" size={narrow?13:16} max={narrow?257:700}>{guide}</Txt>}
   {narrow?<><Txt x={14} y={20} c={P} size={13} align="start">OS   操作系统</Txt><Txt x={14} y={134} c={B} size={13} align="start">CO   计算机组成</Txt>

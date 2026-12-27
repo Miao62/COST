@@ -20,7 +20,8 @@ const go=async id=>{
   await page.locator('.stage').waitFor()
   await page.evaluate(()=>document.fonts.ready)
 }
-const click=async(label,scope=page)=>scope.getByRole('button',{name:label,exact:true}).first().click()
+import {action} from '../../scripts/action-controls.mjs'
+const click=(label,scope=page)=>action(page,label,scope)
 const preset=async label=>{
   await click('实验预设')
   await page.getByRole('button',{name:new RegExp(label)}).last().click()
@@ -37,8 +38,8 @@ const nextCorrect=async()=>{
 const stopAtQuestion=async n=>{
   const graph=page.locator('.graph')
   for(let i=Number(await graph.getAttribute('data-tick'));i<n;i++){
-    await click('揭示一步')
-    if(Number(await graph.getAttribute('data-tick'))===i)await click('揭示一步')
+    if(await page.getByRole('button',{name:'揭示一步',exact:true}).isVisible())await click('揭示一步')
+    if(Number(await graph.getAttribute('data-tick'))===i)await click('下一步',page.locator('.trace'))
     await tick(i+1)
   }
 }
@@ -130,11 +131,18 @@ async function checkBoundaries(){
   await click('owner',graph)
   await move('Home')
   await tick(0)
-  const transfer=page.getByRole('button',{name:'传递',exact:true})
-  assert.equal(await transfer.count(),0)
+  const noTransfer=async()=>{
+    await click('实验工具')
+    const menu=page.locator('.experiment-menu .action-list')
+    await menu.waitFor()
+    assert.equal(await menu.getByRole('button',{name:'传递',exact:true}).count(),0)
+    await page.keyboard.press('Escape')
+    await menu.waitFor({state:'hidden'})
+  }
+  await noTransfer()
   await move('End')
   await tick(2)
-  await transfer.click()
+  await click('传递')
   await page.locator('.transfers .list-item').filter({hasText:'OS-11.1'}).first().click()
   assert.match(await page.locator('.modal').innerText(),/150000/)
   await click('导入副本')
@@ -143,7 +151,7 @@ async function checkBoundaries(){
   await preset('父目录先拒绝')
   await move('End')
   await tick(1)
-  assert.equal(await transfer.count(),0)
+  await noTransfer()
   await preset('非合作写入')
   await edit({'锁模型':'强制'})
   await move('End')

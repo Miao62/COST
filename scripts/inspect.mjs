@@ -1,4 +1,5 @@
 import {launch,url} from './browser.mjs'
+import {action} from './action-controls.mjs'
 import {mkdirSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 const browser=await launch(),logs=[]
@@ -14,7 +15,7 @@ try{
  const metrics=async()=>console.log(await page.evaluate(()=>['#app','.stage','.board-wrap','aside','.trace','.tracks'].map(s=>{
   const el=document.querySelector(s);return [s,el.clientWidth,el.clientHeight,el.scrollWidth,el.scrollHeight]
  })))
- const click=async name=>page.getByRole('button',{name,exact:true}).first().click()
+ const click=async name=>action(page,name)
  await page.goto(url())
  await page.locator('#cost-intro').waitFor({state:'attached'})
  const start=Date.now()
@@ -22,6 +23,8 @@ try{
  await wait(1420);await shot('intro-expanded')
  await page.locator('#cost-intro').waitFor({state:'detached'})
  console.log('开场观察时长',Date.now()-start)
+ await shot('start-idea')
+ await click('完整实验')
  await shot('joint');await metrics()
  await page.locator('[data-probe="A"]').click()
  await shot('joint-attempt')

@@ -27,7 +27,8 @@ export function Txt({x,y,c=L,size=15,align='middle',mono,children,max,bright=fal
  return <text x={x} y={y} style={{fill:c}} fontWeight={bright?510:400} textAnchor={align} className={mono?'numbers':''} fontSize={Math.max(11,fit)} xmlSpace="preserve"
    textLength={shrink?max:undefined} lengthAdjust={shrink?'spacingAndGlyphs':undefined}>{children}</text>
 }
-export function Hot({id,active,label,x=0,y=0,click,children,hold}:{id:string;hold?:(down:boolean)=>void;active?:boolean;label?:string;x?:number;y?:number;click:(id:string)=>void;children:ReactNode}){
+export function Hot({id,active,label,x=0,y=0,click,children,hold,passive}:{id:string;passive?:boolean;hold?:(down:boolean)=>void;active?:boolean;label?:string;x?:number;y?:number;click:(id:string)=>void;children:ReactNode}){
+ if(passive)return <g data-probe={id} transform={`translate(${x} ${y})`}><title>{label??id}</title>{children}</g>
  return <g className="hot" role="button" data-probe={id} aria-label={label??id} aria-pressed={!!active} tabIndex={0} transform={`translate(${x} ${y})`} onPointerDown={hold?e=>{if(e.button===0&&!e.shiftKey){e.currentTarget.setPointerCapture(e.pointerId);hold(true)}}:undefined} onLostPointerCapture={hold?()=>hold(false):undefined} onClick={()=>click(id)} onKeyDown={e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();click(id)}}}>
    <title>{label??id}</title>{children}
  </g>

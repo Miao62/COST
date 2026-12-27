@@ -1,0 +1,205 @@
+/* A quiet workbench and one primary action, shared by all three subjects. */
+#app {
+ --side:var(--aside,clamp(328px,26vw,418px));
+ --readable:#c9d6e6;
+ --pad:clamp(18px,1.75vw,32px);
+}
+#app nav button[aria-pressed=true]{color:#f9fbff}
+#app .skip-board{position:absolute;z-index:8;top:64px;left:var(--g);background:#1b2c42;color:white;font-size:15px;border:1px solid var(--accent);padding:9px 16px;border-radius:7px}
+#app .skip-board:not(:focus){clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap;padding:0;border:0}
+#app .stage-actions>.smallButton,#app .action-toggle{
+ min-height:35px;min-width:35px;padding:5px 10px;font-size:14px;font-weight:450;gap:6px;
+ border:1px solid #2c3b4e;background:transparent;border-radius:7px;color:#c4d2e2
+}
+#app .actions{display:flex;position:relative;align-items:center;border:0;background:transparent;padding:0}
+#app :is(.app-menu,.trace-menu,.modes)>.action-toggle{border-color:transparent}
+#app .app-menu>.action-toggle{padding:4px}
+#app .modes>.action-toggle{color:var(--accent);margin-left:-7px;padding:4px 6px;font-size:15px}
+#app .action-toggle:is(:hover,[aria-expanded=true]),#app .stage-actions>.smallButton:hover{
+ background:#1c2a3c;color:#fff;border-color:#3b526c
+}
+#app .action-list{
+ position:fixed;inset:auto;box-sizing:border-box;width:min(242px,100vw - 20px);padding:7px;
+ margin:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#4b617b transparent;
+ color:var(--ink);font:400 14px/1.4 var(--ui);letter-spacing:normal;
+ background:#121c29;border:1px solid #364961;border-radius:12px;box-shadow:0 12px 42px #000b
+}
+#app .action-list:not(:popover-open){display:none}
+#app .action-list:popover-open{display:block}
+#app .action-list hr{border:0;border-top:1px solid #2a384a;margin:6px}
+#app .action-list button{
+ display:flex;align-items:center;justify-content:flex-start;gap:11px;min-height:37px;
+ width:100%;height:auto;padding:7px 10px;text-align:left;line-height:1.45;
+ font:inherit;color:var(--readable);border:0;border-radius:6px;background:transparent;letter-spacing:normal
+}
+#app .action-list button kbd{margin-left:auto;font:13px var(--mono);color:#a7bad1;border:0;background:none;padding:0}
+#app .action-list button small{display:block;font-size:13px;color:#9eafc4;line-height:1.6;margin-top:2px}
+#app .modes .action-list button svg:last-child{margin-left:auto}
+#app .action-list button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 11%,#101923);color:var(--accent)}
+#app .action-list button:enabled:hover,#app .action-list button:focus-visible{background:#253650;color:white;outline:none}
+#app .action-list button:focus-visible{box-shadow:inset 0 0 0 1px var(--blue)}
+#app .action-list :is(.speed-row,.zoom-controls){display:flex;justify-content:space-evenly;gap:4px;padding:0;border:0;margin:0}
+#app .action-list :is(.speed-row,.zoom-controls) button{justify-content:center;min-width:0;width:auto;flex:1;font:15px var(--mono);padding-inline:5px}
+
+/* Give the current question enough space without moving the outcome below the fold. */
+#app aside>.prompt,#app aside.compact>.prompt{
+ padding:clamp(14px,2.8cqh,28px) var(--pad) clamp(16px,3.1cqh,32px);min-height:0;
+ background:linear-gradient(148deg,color-mix(in srgb,var(--accent) 5.6%,#101720),#101721 80%);
+ flex:1 0 auto
+}
+#app .lesson-head{gap:3px;align-items:center;margin:0}
+#app .prompt .t{color:#b9cbe0;font:500 14px var(--mono);letter-spacing:0}
+#app aside .prompt h2,#app aside.compact .prompt h2{
+ display:block;margin:clamp(11px,2cqh,20px) 0 8px;color:#f4f8ff;
+ font-size:clamp(19px,1.49vw,25px);line-height:1.48;letter-spacing:.01em;font-weight:560;
+ -webkit-text-stroke:0;text-wrap:pretty
+}
+#app aside .prompt p,#app aside.compact .prompt p{
+ display:block;font-size:clamp(15px,1.1vw,17px);line-height:1.73;color:var(--readable);margin:0;
+ text-wrap:pretty;letter-spacing:.01em
+}
+#app .prompt .lesson-copy h2.correct{color:#9ce2c0}
+#app .prompt .lesson-copy h2.wrong{color:#ffbe98}
+#app .evidence{display:flex;align-items:center;gap:10px;margin-top:clamp(15px,3cqh,28px)}
+#app .evidence>span{flex:1;border-left:2px solid var(--blue);padding-left:10px;color:#b5c6dc;font-size:14px}
+#app .evidence>span:nth-child(2){border-color:var(--purple)}
+#app .prompt[data-guide="compare"] .evidence>span:first-child{border-color:var(--gold)}
+#app .evidence b{display:block;font:550 18px/1.6 var(--mono);color:var(--ink)}
+#app .lesson-action{
+ margin-top:clamp(16px,3.4cqh,28px);width:100%;min-height:44px;border-radius:8px;
+ padding:9px 14px;background:var(--accent);color:#0d1624;font-size:clamp(15px,1.1vw,17px);
+ font-weight:600;white-space:normal;line-height:1.45;gap:10px
+}
+#app .lesson-action:hover{background:color-mix(in srgb,var(--accent) 78%,white)}
+#app .lesson-action:active{background:color-mix(in srgb,var(--accent) 86%,#000)}
+#app .lesson-action:focus-visible{outline-color:var(--accent)}
+#app .lesson-action svg{flex:none}
+#app .pick-instruction{
+ display:flex;align-items:center;gap:9px;color:#d2c5ff;font-size:15px;font-weight:500;
+ margin-top:18px;padding:10px 0;border-top:1px solid #353147
+}
+#app .copy-view .hot[data-probe^="buf:"]:hover>rect:first-of-type{fill:#302851;stroke:#e5ddff}
+#app .copy-view .hot[data-probe^="buf:"][aria-pressed=true]:hover>rect:first-of-type{fill:#433722}
+#app .pipe-more:not([open]) .om-pl{display:none}
+#app .prompt .backEvent,#app .pipe-more summary{
+ min-height:30px;margin-top:10px;color:#b3c6dc;font-size:14px;cursor:pointer
+}
+#app .pipe-more summary{display:flex;align-items:center;gap:6px}
+#app .pipe-more summary::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+#app .pipe-more[open] summary::after{transform:rotate(225deg)}
+#app .pipe-more summary:hover{color:#fff}
+#app aside>.controls,#app aside.compact>.controls{flex:0 0 auto;padding:12px var(--pad);min-height:0}
+#app aside .controls .sideTop,#app aside.compact .controls .sideTop{margin:0;display:flex;gap:7px}
+#app .controls .sideTop .minor,#app .controls .sideTop button{
+ font-size:14px;min-height:32px;color:#bdd0e5;gap:6px;letter-spacing:normal
+}
+#app .controls .sideTop button:hover{color:var(--accent)}
+#app .adjust[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#app aside>.ledger,#app aside.compact>.ledger{flex:0 0 auto;padding:clamp(15px,3cqh,26px) var(--pad);display:block}
+#app .ledger-title{display:flex;align-items:baseline;justify-content:space-between;gap:7px;color:#a7b8ce;font-size:13px;letter-spacing:.03em;margin-bottom:7px}
+#app .ledger-title strong{font-size:14px;letter-spacing:normal;font-weight:500;color:var(--accent);text-align:right}
+#app .ledger-title:has(strong){white-space:nowrap}
+#app .ledger-title strong{white-space:normal}
+#app .ledger .minor,#app .ledger .key,#app .ledger .measure{font-size:14px;letter-spacing:0;color:#c0cfe3}
+#app .ledger .metric{font-weight:500}
+#app .compare-mini{padding:9px var(--pad);font-size:14px}
+#app .compare-mini .textbtn{font-size:14px;min-height:28px}
+#app .compare-mini p{margin:5px 0}
+#app .copy-view .hot[data-probe^="buf:"]:focus>rect:first-of-type{stroke:#fff;stroke-width:2.5}
+#app .copy-view .hot[data-probe^="buf:"][aria-pressed=true]>rect:first-of-type{stroke:var(--gold);stroke-width:2.6}
+#app .trcontrols{gap:8px;justify-content:center}
+#app .trcontrols>button{
+ width:auto;height:auto;border:1px solid transparent;min-height:36px;min-width:38px;padding:6px 11px;gap:6px;
+ border-radius:7px;color:#bfd1e6;font:450 14px var(--ui);background:none;box-shadow:none
+}
+#app .trcontrols>button.play{background:#1b2839;border-color:#31445d;color:#e0edf9}
+#app .trcontrols>button:enabled:hover{background:#293b50;color:#fff}
+#app .trcontrols>button[aria-disabled=true]{color:#8495ad}
+#app .trace-menu>.action-toggle{font-variant-numeric:tabular-nums}
+#app .traceHead .traceEnd{min-width:0}
+#app .traceHead .tracebrand strong{color:#c6d6e7}
+
+@media(min-width:1001px){
+ @container inspector (min-height:580px) {
+  #app aside.compact .prompt h2{margin-top:clamp(16px,4.2cqh,38px)}
+  #app aside.compact .prompt p{font-size:17px;line-height:1.76}
+  #app .evidence b{font-size:21px}
+  #app .lesson-action{min-height:47px}
+ }
+ @container inspector (max-height:535px) {
+  #app aside>.prompt,#app aside.compact>.prompt{padding-block:12px 16px}
+  #app aside .prompt h2,#app aside.compact .prompt h2{margin:8px 0 6px;font-size:19px}
+  #app aside .prompt p,#app aside.compact .prompt p{line-height:1.62;font-size:15px}
+  #app .evidence{margin-top:14px}
+  #app .evidence b{display:inline;font:500 16px var(--mono)}
+  #app .lesson-action{margin-top:16px;min-height:41px}
+  #app aside>.controls,#app aside.compact>.controls{padding-block:8px}
+  #app aside>.ledger,#app aside.compact>.ledger{padding-block:12px}
+  #app .ledger-title{margin-bottom:3px}
+ }
+ @container inspector (max-height:440px) {
+  #app aside.compact>.prompt{padding-block:7px 11px}
+  #app aside.compact .prompt h2{font-size:18px;margin-block:4px}
+  #app aside.compact .prompt p{line-height:1.52}
+  #app aside .evidence{margin-top:10px}
+  #app aside .lesson-action{margin-top:11px;min-height:38px;padding-block:6px}
+  #app aside.compact>.controls{padding-block:5px}
+  #app aside.compact>.ledger{padding-block:8px}
+  #app .ledger .stackbar{margin-block:6px}
+  #app .pipe-more summary{margin-top:5px}
+ }
+ @container inspector (max-height:380px) {
+  #app aside.compact>.ledger{padding-block:6px}
+  #app .ledger-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #app aside.compact .pipe-more summary{margin-block:4px 0;min-height:23px}
+  #app aside.compact .prompt:has(.pipe-more){padding-bottom:5px}
+  #app aside.compact>.controls{padding-block:3px}
+  #app aside.compact .sideTop button{min-height:28px}
+  #app aside.compact .lesson-action{min-height:35px}
+  #app aside.compact .metric-list{gap:2px}
+  #app .ledger .measure{padding-block:2px}
+  #app .modes>.action-toggle{min-height:30px;padding-block:2px}
+  #app .ledger .key,#app .ledger .measure{font-size:13px}
+ }
+ @container inspector (max-height:410px) {
+  #app.regular-page aside.compact .metric-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
+  #app.regular-page aside.compact .metric-list .measure{padding-block:3px;min-height:25px;gap:4px;font-size:13px;white-space:normal;min-width:0}
+  #app.regular-page aside.compact .measure strong{font-size:14px;white-space:normal;text-align:right}
+  #app.regular-page aside.compact .measure small{font-size:12px}
+  #app.regular-page aside.compact .ledger-title:has(strong){position:static;clip-path:none;width:auto;height:auto}
+  #app.regular-page aside.compact .ledger-title strong{font-size:13px}
+  #app.regular-page aside.compact>.prompt{padding-block:5px 7px}
+  #app.regular-page aside.compact .lesson-action{margin-top:7px}
+ }
+}
+@media(max-width:1000px){
+ #app aside{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-auto-flow:row;min-width:0}
+ #app aside>.prompt,#app aside.compact>.prompt{grid-column:1;grid-row:1/4;padding:12px var(--g)}
+ #app aside>.compare-mini,#app aside>.controls,#app aside>.ledger{grid-column:2}
+ #app aside>.controls,#app aside.compact>.controls,#app aside>.ledger,#app aside.compact>.ledger{padding:9px var(--g)}
+ #app aside .prompt h2,#app aside.compact .prompt h2{font-size:18px;margin:7px 0 4px}
+ #app aside .prompt p,#app aside.compact .prompt p{font-size:15px;line-height:1.55}
+ #app aside .evidence{margin-top:10px}
+ #app aside .evidence b{display:inline;font-size:15px}
+ #app .lesson-action{min-height:40px;margin-top:12px}
+ #app .trcontrols>button{padding-inline:9px}
+}
+@media(max-width:680px){
+ #app aside,#app.regular-page aside{display:flex;flex-direction:column;flex-wrap:nowrap}
+ #app aside>section{border-right:0;min-width:0;width:100%}
+ #app .stage-actions{gap:6px;flex-wrap:wrap}
+ #app .stage-actions>.smallButton,#app .stage-actions .action-toggle{font-size:13px;padding:5px 7px;min-height:32px;gap:4px}
+ #app .tools .action-toggle{min-width:32px;min-height:32px}
+ #app .trcontrols{gap:4px}
+ #app .trace-menu>.action-toggle{padding:4px;gap:4px;font-size:13px}
+ #app .trcontrols>button{padding-inline:7px;font-size:14px}
+ #app .stageHead{row-gap:6px}
+ #app .prompt .t{font-size:13px}
+ #app .ledger-title{margin-bottom:4px}
+ #app .controls .sideTop .minor{font-size:14px}
+}
+@media(max-width:420px){
+ #app .trace-menu>.action-toggle span{display:none}
+ #app .stage-actions .action-toggle span{display:none}
+ #app .trcontrols>button{padding-inline:6px;gap:4px}
+}

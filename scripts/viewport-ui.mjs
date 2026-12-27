@@ -23,6 +23,7 @@ async function layout(page){
 export async function dpiUI(page){
  const {el,click,tick,shot,probe,match,key,state}=controls(page)
  await page.goto(url())
+ await click('完整实验')
  await tick(5)
  const size=await layout(page)
  const scale=String(Math.round(size.dpr*100))
@@ -67,6 +68,7 @@ export async function zoomUI(page){
  for(let i=0;i<6;i++)await click('放大')
  await idle(page)
  await match('.zoom-controls',/250%/)
+ await key('Escape')
  await probe('slot:2').scrollIntoViewIfNeeded()
  const target=await probe('slot:2').boundingBox()
  // 以变换后的 CSS 像素发真实指针事件，验证命中图元而非只调 React 事件。
@@ -82,7 +84,7 @@ export async function zoomUI(page){
  await click('适配画布')
  await idle(page)
  await click('框选放大');await key('Escape')
- assert.equal(await el('.zoom-controls button[aria-label="框选放大"]').getAttribute('aria-pressed'),'false')
+ assert.equal(await el('.experiment-menu button[aria-label="框选放大"]').getAttribute('aria-pressed'),'false')
  const box=await el('.graph').boundingBox()
  await page.keyboard.down('Shift')
  await page.mouse.move(box.x+box.width*.25,box.y+box.height*.25)
@@ -124,8 +126,9 @@ export async function zoomUI(page){
 }
 
 export async function fontsUI(page){
- const {el}=controls(page)
+ const {el,click}=controls(page)
  await page.goto(url())
+ await click('完整实验')
  await el('.graph').waitFor()
  const samples=[
    ['cjk','熵缓存缺页置换闩锁脏帧阈值溢出指针并发吞吐栈帧扇区仲裁亮暗阻塞饥饿复现译码零扩展'],
@@ -235,7 +238,8 @@ export async function narrowUI(page){
  for(const i of [3,2,2,3,1,0])await probe('buf:'+i).click()
  assert.match((await state()).focus,/^picked:0,1\|/)
  await click(/检查选择/)
- await match('.verdict.correct',/判断正确/)
+ await match('.lesson-copy .correct',/选对了/)
+ assert.equal((await state()).attempts.at(-1).ok,true)
  return {geometry}
 }
 export const viewCases=[[fontsUI],[zoomUI],[dpiUI,{width:1093,height:614,scale:1.25,tag:'DPI125'}],[dpiUI,{width:1280,height:720,scale:1.5,tag:'DPI150'}],[narrowUI,{width:320,height:780}]]

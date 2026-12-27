@@ -30,7 +30,8 @@ export async function stopsUI(page){
  await condition.press('Enter')
  await tick(6)
  await key('Home')
- await click('播放倍速');await click('播放倍速')
+ await click('回放设置');await click('4×')
+ await match('.trace-menu .action-toggle',/4×/)
  await flags()
  await click('气泡',el('.stop-tags'))
  await el('.stop-play input').check()
@@ -128,7 +129,8 @@ export async function cinemaUI(page){
  await tick(5)
  await probe('buf:0').click();await probe('buf:1').click()
  await click(/检查选择/)
- await match('.verdict.correct',/判断正确/)
+ await match('.lesson-copy .correct',/选对了/)
+ assert.equal((await state()).attempts.at(-1).ok,true)
  await shot('forced-buffer')
  return {sizes,contrast:true,forcedColors:true,visual}
 }

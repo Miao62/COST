@@ -23,9 +23,11 @@ import {predictionCases} from './predictions-ui.mjs'
 import {stopCases} from './stops-ui.mjs'
 import {readingUI} from './reading-ui.mjs'
 import {usabilityCases} from './usability-ui.mjs'
+import {guidanceCases} from './guidance-ui.mjs'
+import {ideaCases} from './principles-ui.mjs'
 
 const {identity,htmlPath}=await tsImport('./identity.ts',import.meta.url)
-const examples=[[introUI,{motion:'no-preference'}],[jointUI],[h1UI],[copyUI],[replayUI],[handUI],[hardwareUI],[productsUI],[floatingUI],[controlUI],[signalsUI],...conditionsCases,...boundaryCases,...predictionCases,...stopCases,[readingUI],...viewCases,...usabilityCases]
+const examples=[[introUI,{motion:'no-preference'}],[jointUI],[h1UI],[copyUI],[replayUI],[handUI],[hardwareUI],[productsUI],[floatingUI],[controlUI],[signalsUI],...conditionsCases,...boundaryCases,...predictionCases,...stopCases,[readingUI],...viewCases,...usabilityCases,...guidanceCases,...ideaCases]
 const start=new Date().toISOString(),source=identity().source
 const read=name=>JSON.parse(readFileSync(name,'utf8'))
 const dry=process.argv.includes('--scenarios')

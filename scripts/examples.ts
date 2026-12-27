@@ -26,7 +26,8 @@ mkdirSync(dir,{recursive:true})
 const guide=[
  'COS(T) 课堂练习',
  '',
- '打开 COS(T).html，按 Ctrl S，点“导入 JSON”，从 examples 文件夹选一份。',
+ '打开 COS(T).html。先读问题，点一次图旁的按钮看变化。按 Ctrl K 找其他原理。',
+ '右上角“完整实验”可以调参数、回放或手算。按 Ctrl S，点“导入 JSON”，从 examples 文件夹选一份。',
  '在工程目录使用时，先打开 dist/index.html，再从 docs/examples 选择文件。',
  '若想保留手上的实验，先命名保存或导出自己的 JSON。导入后，应用会按题设重新计算。',
  '',

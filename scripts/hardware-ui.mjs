@@ -1,3 +1,4 @@
+import {action} from './action-controls.mjs'
 import {launch,url} from './browser.mjs'
 import {strict as assert} from 'node:assert'
 import {mkdirSync} from 'node:fs'
@@ -8,7 +9,7 @@ export async function hardwareUI(page,options={}){
  const dir='docs/screenshots/'
  mkdirSync(dir,{recursive:true})
  const shot=async name=>{await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(170);await page.screenshot({path:dir+name+'.png',fullPage:true})}
- const click=async name=>page.getByRole('button',{name,exact:typeof name==='string'}).first().click()
+ const click=name=>action(page,name)
  const go=async id=>{
    await page.goto(url()+'#/CO-'+id)
    await page.locator('#app[data-id="CO-'+id+'"]').waitFor()
@@ -89,7 +90,8 @@ export async function hardwareUI(page,options={}){
  await shot('bus-hold-error')
  await go('4I')
  await must('.irq-orders',/AB/)
- await must('.prompt',/B 抢占 A/)
+ await must('.prompt',/中断/)
+ await must('.ledger',/B 抢占 A/)
  await shot('interrupt-preempt')
  await page.getByRole('button',{name:'A 屏蔽 B',exact:true}).click()
  await must('.irq',/错挡/)

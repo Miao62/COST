@@ -1,11 +1,12 @@
 import {useState,useRef,useLayoutEffect, type PointerEvent,type CSSProperties} from 'react'
-import {Activity,Play,Pause,StepBack,StepForward,SkipBack,SkipForward,Columns2,Flag,Layers,ChevronRight,ChevronDown,ChevronUp} from 'lucide-react'
+import {Activity,Play,Pause,StepBack,StepForward,SkipBack,SkipForward,Flag,Layers,ChevronDown,ChevronUp} from 'lucide-react'
+import {ActionMenu} from './ActionMenu'
 import {fmt,seq} from '../core/parse'
 import {clamp,frameAt} from '../core/session'
 import type {Lane,Run,BoardProps} from '../core/types'
 export interface TraceProps extends BoardProps {
- playing:boolean; speed:number; play:()=>void; setSpeed:(x:number)=>void; toggleCompare:()=>void
- flag:()=>void; isPinned:boolean; peek:()=>void
+ playing:boolean; speed:number; play:()=>void; setSpeed:(x:number)=>void
+ flag:()=>void; peek:()=>void
  folded:boolean; fold:()=>void; needsAnswer:boolean
 }
 const pad=(n:number)=>fmt(n).padStart(2,'0')
@@ -112,19 +113,21 @@ export function Trace(b:TraceProps){
   <div className="traceHead">
     <div className="tracebrand"><button className="fold-trace" aria-expanded={!b.folded} aria-label={b.folded?'展开时间轴':'收起时间轴'} aria-controls="trace-tracks" title={(b.folded?'展开时间轴':'收起时间轴，放大主图')+' · T'} onClick={b.fold}><Activity className="ic"/><strong>TRACE</strong>{b.folded?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button><i className="sep"/><output>{shownValue}{!manual&&<span> / {pad(frames[count-1].tick)}</span>} <span>{unit}</span></output></div>
     <div className="trcontrols">
-      <button className="icon-btn" aria-label="回到开头" title="回到开头 · Home" disabled={!index} onClick={()=>b.seek(0)}><SkipBack size={17} fill="currentColor"/></button>
-      <button className="icon-btn" aria-label="上一步" title="上一步 · ←" disabled={!index} onClick={()=>b.seek(index-1)}><StepBack size={17} fill="currentColor"/></button>
-      <button className="icon-btn play" aria-label={manual?'揭示一步':b.playing?'暂停':'播放'} title={manual?'揭示一步':'播放或暂停 · 空格'} onClick={manual?b.peek:b.play}>{manual?<Layers size={17}/>:b.playing?<Pause size={16} fill="currentColor"/>:<Play size={16} fill="currentColor"/>}</button>
-      <button className="icon-btn" aria-label="下一步" title={b.needsAnswer?'先作答或揭示这一步':manual?'下一步 · →':'下一步 · →，Shift + → 到下一次指令提交'} disabled={!manual&&atEnd} aria-disabled={b.needsAnswer} onClick={()=>b.seek(index+1)}><StepForward size={17} fill="currentColor"/></button>
-      {!manual&&<><button className="icon-btn" aria-label="跳到末尾" disabled={atEnd} onClick={()=>b.seek(count-1)} title="跳到末尾 · End"><SkipForward size={17} fill="currentColor"/></button>
-      <i className="sep"/><button className="speed" aria-label="播放倍速" onClick={()=>b.setSpeed(b.speed===4?.5:b.speed*2)}>{b.speed}×</button>
-      <button className="icon-btn" aria-label="断点与运行到事件" onClick={b.flag} title="运行到事件 · F"><Flag size={15}/></button></>}
-      {manual&&<button className="textbtn" onClick={b.peek}>{b.revealed?'继续推演':'揭示一步'}<ChevronRight size={14}/></button>}
+      <button aria-label="上一步" title="上一步 · ←" disabled={!index} onClick={()=>b.seek(index-1)}><StepBack size={15} fill="currentColor"/><span>上一步</span></button>
+      {manual?b.frame.question&&!b.revealed&&<button className="play peek" title="揭示一步 · 空格" onClick={b.peek}><Layers size={16}/>揭示一步</button>:
+       <button className="play" aria-label={b.playing?'暂停':'播放'} title="播放或暂停 · 空格" onClick={b.play}>{b.playing?<Pause size={14} fill="currentColor"/>:<Play size={14} fill="currentColor"/>}<span>{b.playing?'暂停':atEnd?'重播':'播放'}</span></button>}
+      <button aria-label="下一步" title={b.needsAnswer?'先作答或揭示这一步':manual?'下一步 · →':'下一步 · →，Shift + → 到下一次指令提交'} disabled={atEnd} aria-disabled={b.needsAnswer} onClick={()=>b.seek(index+1)}><span>下一步</span><StepForward size={15} fill="currentColor"/></button>
     </div>
-    <div className="traceEnd">{!manual&&<>
-      {b.lab.id==='CO-6F'&&<span className="traceHint">{b.run.summary?.[0].value!=='–'?'写入 '+b.run.summary?.[0].value+' 拍 · ':''}{b.run.summary?.[1].label} {count} 拍</span>}
-      <button className="smallButton" aria-pressed={b.isPinned} onClick={b.toggleCompare}><Columns2 size={15}/>{b.isPinned?'查看对照':b.lab.id==='OS-A'?'对比调度':'固定 A'}</button>
-    </>}</div>
+    <div className="traceEnd">
+      {!manual&&b.lab.id==='CO-6F'&&b.run.summary?.[0].value!=='–'&&<span className="traceHint">最后写入 {b.run.summary?.[0].value} 拍</span>}
+      {!manual&&<ActionMenu label="回放设置" className="trace-menu" trigger={<><span>回放</span> {b.speed}×<ChevronDown size={14}/></>}>
+        <div className="speed-row" role="group" aria-label="播放倍速">{[.5,1,2,4].map(n=><button key={n} aria-pressed={b.speed===n} onClick={()=>b.setSpeed(n)}>{n}×</button>)}</div>
+        <hr/>
+        <button aria-label="回到开头" disabled={!index} onClick={()=>b.seek(0)}><SkipBack size={15}/>回到开头<kbd>Home</kbd></button>
+        <button aria-label="跳到末尾" disabled={atEnd} onClick={()=>b.seek(count-1)}><SkipForward size={15}/>跳到末尾<kbd>End</kbd></button>
+        <button aria-label="断点与运行到事件" onClick={b.flag}><Flag size={15}/>运行到事件<kbd>F</kbd></button>
+      </ActionMenu>}
+    </div>
   </div>
   {!manual&&count>1&&end>span&&<label className="overview-scrub">
     <span>全程</span>

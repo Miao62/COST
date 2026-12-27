@@ -48,6 +48,12 @@ const at=async(id,n)=>{
 }
 try{
  await page.goto(target,{waitUntil:'load',timeout:40000})
+ await el('#app[data-id=OS-A][data-view=ideas] .idea-drawing').waitFor()
+ await match('#idea-question',/磁盘读完了，\s*A 为什么还在等/)
+ await shot(tag+'-idea')
+ await el('.idea-action').click()
+ await match('#idea-question',/少等了 2 毫秒/)
+ await click('完整实验')
  await at('OS-A',5)
  await probe('A').click()
  await click('对比调度')
@@ -111,7 +117,7 @@ try{
  if(!local)assert.ok(traffic.every(t=>t===target),'单文件不读其他资源')
  const report={mode:tag,date:new Date().toISOString(),version:await browser.version(),
    platform:process.platform,agent:await page.evaluate(()=>navigator.userAgent),offline:!(await page.evaluate(()=>navigator.onLine)),
-   checks,requests:traffic.length,errors,license:true,json:json.filename,reload:true,
+   checks,firstAction:'OS-A · 8 ms → 6 ms',requests:traffic.length,errors,license:true,json:json.filename,reload:true,
    ...(local?{loopback:new URL(local).origin}:{sha256:digest(copy),copy}),
    ...(packaged?{zip:'COST-offline.zip',zipSha256:digest('COST-offline.zip'),imported:12}:{})}
  assert.equal(report.offline,!local)

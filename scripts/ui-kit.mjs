@@ -2,11 +2,13 @@ import {strict as assert} from 'node:assert'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {url,launch} from './browser.mjs'
 import {checkBrowser} from './sweep.mjs'
+import {action,expandControls} from './action-controls.mjs'
 
 export function controls(page){
  const el=s=>page.locator(s).first()
  const btn=(name,scope=page)=>scope.getByRole('button',{name,exact:typeof name==='string'}).first()
- const click=(name,scope)=>btn(name,scope).click()
+ const click=(name,scope)=>action(page,name,scope)
+ const adjust=()=>expandControls(page)
  const text=s=>el(s).evaluate(e=>('innerText' in e?e.innerText:e.textContent).replace(/\s+/g,' ').trim())
  const match=async(s,pat)=>assert.match(await text(s),pat)
  const shot=async(name,fullPage=false)=>{
@@ -49,7 +51,7 @@ export function controls(page){
    return {filename:download.suggestedFilename(),buffer:readFileSync(await download.path())}
  }
  const data=async(s,t)=>await el(s).evaluate((e,t)=>e.dataset[t],t)
- return {el,btn,click,text,match,shot,key,open,pick,field,edit,probe,tick,state,download,data}
+ return {el,btn,click,adjust,text,match,shot,key,open,pick,field,edit,probe,tick,state,download,data}
 }
 export async function scenario(browser,run,{motion='reduce',scale=1,width=1366,height=768,tag=run.name}={}){
  const issues=[]

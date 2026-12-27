@@ -6,6 +6,7 @@ import {controls,standalone} from './ui-kit.mjs'
 async function draftUI(page){
  const {open,el,key,field,state,click,btn,shot,download,match}=controls(page)
  await open('OS-05.1')
+ await controls(page).adjust()
  const load=page.getByLabel('可编辑负载',{exact:true})
  const original=(await state()).params.jobs
  const invalid='A 0 3\nB 0 1/',valid='A 0 3\nB 0 1'
@@ -34,7 +35,8 @@ async function draftUI(page){
  assert.equal(await page.locator('.library-item').count(),0)
  await key('Escape')
  await open('CO-6F')
- const trigger=btn('编辑输入')
+ await click('调整参数')
+ const trigger=btn('实验参数')
  await trigger.focus();await trigger.press('Enter')
  await el('.modal-edit').waitFor()
  await key('Escape')
@@ -82,7 +84,7 @@ async function sharedAnswerUI(page){
  await open('OS-11.2');await click('手算')
  for(const j of [7,8,9])await page.locator('.om-disk-grid button').nth(j).click()
  await click('检查答案');await tick(3)
- await open('OS-B');await click('手算');await click('看依据')
+ await open('OS-B');await click('手算');await click('揭示一步')
  await match('.answerbox .verdict',/核对 · 循环依赖/)
  await open('OS-05.1');await click('手算');await click('清空自己的答案')
  const start=await state()

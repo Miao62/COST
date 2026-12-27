@@ -34,7 +34,8 @@ export function Directory({go,id}:{id:string;go:(id:string,manual?:boolean,prese
  const [term,set]=useState(''),[tab,setTab]=useState<Domain>()
  const found=searchCourse(term,tab)
  const choices=tab==='co'?[['CO-5E','补码乘法'],['CO-6F','五段流水'],['CO-7D','微码排错']]:
-   tab==='joint'?[['OS-A','追踪一次读取'],['OS-B',entries['OS-B'].name]]:manualEntries
+   tab==='joint'?[['OS-A','追踪一次读取'],['OS-B',entries['OS-B'].name]]:
+   tab==='os'?manualEntries:[['OS-A','比较调度策略'],['CO-6F','看流水线停顿'],['OS-02.1','选出可写字节']]
  const input=useRef<HTMLInputElement>(null)
  const rows=useRef<HTMLDivElement>(null)
  const choose=(i:number)=>{
@@ -55,7 +56,7 @@ export function Directory({go,id}:{id:string;go:(id:string,manual?:boolean,prese
      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();move(e.key==='ArrowDown'?0:found.length-1)}
    }}/><kbd>↑ ↓　↵</kbd></label>
    <div className="filterline">{([['全部',undefined],['联合实验','joint'],['CO 计算机组成','co'],['OS 操作系统','os']] as const).map(([label,k])=><button key={label} aria-pressed={tab===k} onClick={()=>{setTab(k);input.current?.focus()}}>{label}</button>)}<span aria-live="polite">{found.length} 项</span></div>
-   {!query&&<div className="hand-links"><span>自己动手</span>{choices.map(([key,label])=>byId[key]&&<button key={key} onClick={()=>go(key,true)}>{label} <ArrowRight size={13}/></button>)}</div>}
+   {!query&&<div className="hand-links"><span>{tab?'手算练习':'入门实验'}</span>{choices.map(([key,label])=>byId[key]&&<button key={key} title={tab?'从手算起点开始':'打开实验，保留已有进度'} data-entry={key} onClick={()=>go(key,!!tab)}>{label} <ArrowRight size={13}/></button>)}</div>}
    <div className="directory" id="course-list" ref={rows}>
      {assignment&&<p className="homework-hit">课后题出处　{assignment}<br/>下面列出同章训练，题目参数可自行编辑。</p>}
      {found.map((e,i)=>{
@@ -219,7 +220,7 @@ export function Sources({b,choose,go}:{b:BoardProps;choose:(params:Params,cursor
       return <details className="source-note" key={c.topic}><summary>课件对照　{c.topic}</summary>
         <div className="meta-id">{c.type} · {c.page}</div>
         <p>{c.input}</p>
-        {b.manual?<p>手算时隐藏复算过程，切到速通或自由实验后可查看。</p>:<>
+        {b.manual?<p>手算时隐藏复算过程，切到跟着做或自由实验后可查看。</p>:<>
           <p className="formula">{c.verify}</p><p>{c.action}</p>
           <button className="smallButton" onClick={()=>choose({...lab.defaults,...preset?.params},preset?.cursor??lab.cursor??0)}>复算 · {preset?.name??'初始场景'} <ArrowRight size={14}/></button>
         </>}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="3221AFBD-0839-4C0F-9B22-AA4F12B4D896" Name="COS(T)" Version="1.1.0" Language="2052" Codepage="936"
+  <Product Id="4327DB18-C74D-43B3-B6D5-3AB3530E087C" Name="COS(T)" Version="1.3.1" Language="2052" Codepage="936"
            Manufacturer="COS(T)" UpgradeCode="B9513DF6-74F0-494D-80D7-328E905D0983">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
              Platform="x64" SummaryCodepage="936" Description="COS(T) 计组与操作系统实验工作台"/>

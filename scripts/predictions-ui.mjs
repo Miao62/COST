@@ -63,7 +63,7 @@ export async function predictionsUI(page){
  await enter('0 B')
  await match('.verdict.correct',/判断正确/)
  await match('.graph .visual-flow',/主存 0x104/)
- await check('下一步')
+ await click('下一步',el('.trace'))
  await tick(15)
  await enter('1 次')
  await match('.verdict.correct',/判断正确/)

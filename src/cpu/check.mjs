@@ -1,6 +1,7 @@
 /** node src/cpu/check.mjs dist/index.html --all  检查正式单文件，也可指定单独构建。 */
 import { strict as assert } from 'node:assert'
 import { launch, url } from '../../scripts/browser.mjs'
+import { action, expandControls } from '../../scripts/action-controls.mjs'
 import { mkdirSync } from 'node:fs'
 for(const path of ['.cache/cpu','docs/screenshots']) mkdirSync(path,{recursive:true})
 const browser = await launch()
@@ -13,7 +14,7 @@ page.on('console', x => { if (x.type() === 'error') errors.push(x.text()) })
 page.on('request', req => { if (/^https?:/.test(req.url())) errors.push('外部请求 ' + req.url()) })
 const button = name => page.getByRole('button', { name, exact: true })
 const show = async (selector = '.graph') => (await page.locator(selector).innerText()).replace(/\s+/g, ' ')
-const click = name => button(name).click()
+const click = name => action(page, name)
 const preset = async name => {
   await click('实验预设')
   const items = page.locator('.list-item')
@@ -118,11 +119,13 @@ try {
   await click('展开数据通路')
   assert.match(await show(), /MemtoReg 1/)
   await click('← 返回控制存储器')
+  await expandControls(page)
   await click('16 位')
   await button('微地址 4 控制字 0808').waitFor()
   await preset('Ready · 读阶段等两拍')
   assert.match(await show(), /保持/)
   await open('7B')
+  await expandControls(page)
   await click('真值表 / PLA')
   assert.match(await show(), /已核对/)
   await click('切换乘积项 sw')
@@ -196,6 +199,7 @@ try {
   await page.locator('[draggable=true]').dragTo(button('首地址 0x6'))
   assert.match(await show('body'), /两个对齐|已传送 2 次/)
   await open('2F')
+  await expandControls(page)
   await click('低地址')
   assert.match(await show(), /SP = 6/)
   console.log('通路交互、拖放与联动读数通过')
@@ -224,6 +228,7 @@ async function regressionChecks() {
     await page.locator('#app[data-id="CO-' + target + '"] .graph').waitFor()
   }
   await reset('1C')
+  await expandControls(page)
   await click('类别权重')
   assert.match(await show(), /平均 CPI 4\.1/)
   await click('编辑输入')
@@ -426,6 +431,7 @@ async function deepChecks() {
   const begin = async id => { await open(id); await click('还原') }
   const zoom = async () => {
     for (let i = 0; i < 6; i++) await click('放大')
+    await page.keyboard.press('Escape')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
   }
   const checking = async id => await page.locator('#app[data-id="CO-' + id + '"] .graph').waitFor()

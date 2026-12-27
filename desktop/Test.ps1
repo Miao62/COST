@@ -12,7 +12,7 @@ $source=$payload
 if($Installed){
     $source=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\COST'
     $msi=New-Object -ComObject WindowsInstaller.Installer
-    if ($msi.ProductState('{3221AFBD-0839-4C0F-9B22-AA4F12B4D896}') -ne 5) { throw 'COS(T) 1.1.0 is not registered' }
+    if ($msi.ProductState('{4327DB18-C74D-43B3-B6D5-3AB3530E087C}') -ne 5) { throw 'COS(T) 1.3.1 is not registered' }
     $wsh=New-Object -ComObject WScript.Shell
     foreach($folder in 'Programs','DesktopDirectory'){
         $link=Join-Path ([Environment]::GetFolderPath($folder)) 'COS(T).lnk'

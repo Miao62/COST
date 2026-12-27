@@ -24,10 +24,15 @@ sealed class Probe : LabWindow {
     readonly System.Windows.Forms.Timer timeout = new System.Windows.Forms.Timer {Interval=95000};
     const string Helpers = @"const q = s=>document.querySelector(s),
       all = s=>[...document.querySelectorAll(s)],
-      click = label=>all('button').find(el=>el.textContent.trim()===label || el.getAttribute('aria-label')===label).click(),
+      click = label=>all('button').find(el=>el.offsetWidth>0 && (el.textContent.trim()===label || el.getAttribute('aria-label')===label)).click(),
       saved = k=>JSON.parse(localStorage.getItem('cost.experiments.v1.'+k)),
       active = ()=>saved(q('#app').dataset.id),
       key = (key,ctrlKey=false)=>document.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey,bubbles:true,cancelable:true})),
+      idea = (id,step)=>q('#app')?.dataset.id===id && q('#app')?.dataset.view==='ideas' &&
+        q('.idea')?.dataset.step===step && q('.idea-drawing')?.getAttribute('aria-label') &&
+        !q('aside,.graph,.trace,dialog[open],#cost-intro') && q('main .idea-action')?.offsetWidth>0 &&
+        all('#app button').filter(b=>b.offsetWidth>0).length===6 && all('main button').length===1 &&
+        q('.idea-action').getBoundingClientRect().bottom<=innerHeight && document.fonts.status==='loaded',
       at = (id,tick)=>q('#app')?.dataset.id===id && !q('#cost-intro,dialog[open],.empty-figure') &&
         q('.trace')?.dataset.tick===String(tick) && q('.graph')?.dataset.tick===String(tick) &&
         saved(id)?.now?.id===id && document.fonts.status==='loaded';";
@@ -168,9 +173,75 @@ sealed class Probe : LabWindow {
         public int frames {get;set;}
     }
 
+    async Task CheckIdeas(double scale) {
+        var ids=new[]{"OS-A","CO-6F","OS-02.1"};
+        var names=new[]{"read","pipe","copy"};
+        var before=new[]{"第 8 毫秒","0x104","目标文件为 COSM。"};
+        var after=new[]{"等待 0 毫秒","下一拍得到 12","目标文件为 COSMOS。"};
+        for(int i=0;i<3;i++) {
+            var id=JSON.Serialize(ids[i]);
+            if(i>0) await JS("key('"+(i+1)+"')");
+            await Await("one question "+ids[i],"idea("+id+",'question') && q('.idea-drawing').getAttribute('aria-label').includes("+JSON.Serialize(before[i])+") && !active()");
+            await Snapshot("idea-"+names[i]);
+            await JS("q('.idea-action').click()");
+            await Await("one change "+ids[i],"idea("+id+",'result') && q('.idea-drawing').getAttribute('aria-label').includes("+JSON.Serialize(after[i])+") && !active()");
+            await Task.Delay(650);
+            await Snapshot("idea-"+names[i]+"-result");
+            await JS("q('.idea-action').click()");
+            await Await("same button returns "+ids[i],"idea("+id+",'question')");
+        }
+        await JS("key('1')");
+        await Await("joint illustration restored","idea('OS-A','question') && !saved('last') && !active()");
+        var originalSize = ClientSize;
+        const string fits=@"document.documentElement.scrollHeight<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1 &&
+            all('#app button').filter(b=>b.offsetWidth>0).every(b=>{
+              const r=b.getBoundingClientRect();
+              return r.bottom<=innerHeight && r.top>=0 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+            })";
+        foreach(var size in new[]{new Size(820,680),new Size(448,382)}){
+            ClientSize=new Size((int)Math.Round(size.Width*scale),(int)Math.Round(size.Height*scale));
+            await Task.Delay(250);
+            string shot=size.Width==820?"tile":"small";
+            Log(await JS("return {tile:innerWidth,height:innerHeight,dpr:devicePixelRatio}"));
+            await Await(shot+" header, example and action", "innerWidth<="+(size.Width+10)+" && idea('OS-A','question') && "+fits);
+            await Snapshot("idea-"+shot);
+            await JS("q('.idea-action').click()");
+            await Await(shot+" answer still in view", "idea('OS-A','result') && "+fits);
+            await Task.Delay(650);
+            await Snapshot("idea-"+shot+"-result");
+            await JS("q('.idea-action').click()");
+            await Await(shot+" return to question", "idea('OS-A','question') && "+fits);
+        }
+        ClientSize = originalSize;
+        await Await("maximize after tiled view","innerWidth===1366 && innerHeight===768 && idea('OS-A','question') && "+fits);
+        await JS("key('k',true)");
+        await Await("illustrations directory","all('#idea-list [role=option]').length===118 && !!q('.modal-ideas[open]')");
+        await Snapshot("idea-directory");
+        await JS("click('关闭')");
+        await Await("directory closes","idea('OS-A','question')");
+        await JS("key('o',true)");
+        await Await("Ctrl+O from illustration","q('.desktop-lessons[open]') && all('[data-lesson]').length===12 && q('#app').dataset.view==='bench'");
+        await JS("click('关闭')");
+        await Await("close classroom","at('OS-A',5)");
+        await JS("click('看原理')");
+        await Await("return from workbench","idea('OS-A','question') && active().now.params.policy==='FCFS'");
+        await JS("click('完整实验')");
+    }
     async Task CheckCourse() {
         var boards=JSON.Deserialize<Board[]>(File.ReadAllText(Path.Combine(root,"course.json")));
         Check(boards.Length==118 && boards.Select(b=>b.id).Distinct().Count()==118,"118 unique entries in reference run");
+        await Await("first screen","idea('OS-A','question')");
+        foreach (var board in boards) {
+            var id = JSON.Serialize(board.id);
+            await JS("key('k',true)");
+            await Await("find principle "+board.id, "q('.modal-ideas[open]') && document.getElementById('concept-'+"+id+")");
+            await JS("document.getElementById('concept-'+"+id+").click()");
+            await Await("principle "+board.id, "idea("+id+",'question') && !active() && q('h1').innerText.endsWith('？')");
+            await JS("q('.idea-action').click()");
+            await Await("explain "+board.id, "idea("+id+",'result') && !active() && q('.idea-action').innerText.trim()==='再看一次' && q('.idea-copy p').innerText.length>5");
+        }
+        await JS("click('完整实验')");
+        await Await("switch to lab","q('.graph') && q('.trace') && !q('.idea')");
         const string framed=@"q('.graph')?.dataset.tick===q('.trace')?.dataset.tick &&
             !q('.empty-figure,aside>.controls>.verdict.wrong') && q('.graph').clientWidth >=200 && q('.graph').clientHeight >=100 &&
             q('aside').clientWidth>120 && q('h1')?.innerText.trim() && q('aside .prompt .t')?.innerText.trim() &&
@@ -196,7 +267,7 @@ sealed class Probe : LabWindow {
         Log("runtime "+Core.Environment.BrowserVersionString);
         Core.PermissionRequested += (s,e) => Log("permission "+e.Uri+" "+e.PermissionKind+" "+e.State);
         Core.DownloadStarting += (s,e) => Log("download "+Path.GetFileName(e.ResultFilePath)+" "+e.Handled);
-        await Await("app loaded","q('#app') && !q('#cost-intro') && q('.graph') && q('.trace')",21000);
+        await Await("app loaded","q('#app') && !q('#cost-intro') && (q('.idea-drawing') || (q('.graph') && q('.trace')))",21000);
         double scale = JSON.Deserialize<double>(await JS("return devicePixelRatio"));
         ClientSize = new Size((int)Math.Round(1366*scale),(int)Math.Round(768*scale));
         await Task.Delay(220);
@@ -204,14 +275,30 @@ sealed class Probe : LabWindow {
         if (course) {
             await CheckCourse();
         } else if (repeat) {
+            if (await JS("return !!q('.idea')")=="true") {
+                await Await("existing profile intact on first illustrated start","idea('OS-A','question') && active()?.now?.params.policy==='SRTF' && active().pin?.params.policy==='FCFS' && saved('books')?.[0]?.snapshot.id==='OS-A'");
+                await Snapshot("upgrade-idea");
+                await JS("click('完整实验')");
+            }
             await Await("saved selection after process restart","at('OS-A',5) && active().now.params.policy==='SRTF' && active().pin?.params.policy==='FCFS' && saved('books')[0].snapshot.id==='OS-A' && saved('seen')===true");
             await Snapshot("restore");
             await JS("key('s',true)");
             await Await("named snapshot visible","q('.library-item')?.innerText.includes('A / B')");
             await Snapshot("snapshots");
         } else {
+            await CheckIdeas(scale);
             await Await("joint cold FCFS","at('OS-A',5) && active().now.params.policy==='FCFS' && active().now.params.cache==='cold'");
             await Snapshot("joint");
+            await Await("single recommended step", "q('.lesson-action')?.dataset.action==='compare' && all('#app button').filter(b=>!b.closest('.graph,dialog') && b.offsetWidth>0).length<=19");
+            await JS("q('.lesson-action').click()");
+            await Await("guide compares actual return times", "at('OS-A',5) && active().now.params.policy==='SRTF' && q('.evidence')?.innerText.includes('6 ms') && q('.evidence')?.innerText.includes('8 ms')");
+            await Snapshot("joint-guide");
+            await JS("q('.lesson-action').click()");
+            await Await("guide reaches A's return", "at('OS-A',6) && q('.lesson-action')?.dataset.action==='byte'");
+            await JS("q('.lesson-action').click()");
+            await Await("guide reaches the first byte on page two", "q('.mappedpath')?.innerText.includes('0x5000') && active().now.focus==='byte:16'");
+            await JS("key('r')");
+            await Await("guide returns to start", "at('OS-A',5) && active().now.params.policy==='FCFS' && !active().pin");
             await Await("classroom shortcut visible","q('.tools .desktop-launch')?.offsetWidth>0 && q('.tools').getBoundingClientRect().left>q('nav').getBoundingClientRect().right");
             await JS("q('.desktop-launch').click()");
             await Await("direct classroom entry","q('.desktop-lessons[open]') && all('[data-lesson]').length===12");
@@ -224,17 +311,28 @@ sealed class Probe : LabWindow {
             await JS("q('[data-tab=co]').click()");
             await Await("CO H1 cycle 4","at('CO-6F',4)");
             await Snapshot("co");
-            await JS("key('ArrowRight')");
+            await JS("q('.lesson-action').click()");
             await Await("CO step 5","at('CO-6F',5)");
+            await Await("CO guide explains bubble","q('.lesson-copy')?.innerText.includes('I3') && q('.lesson-copy')?.innerText.includes('EX')");
             await JS("q('[data-tab=os]').click()");
             await Await("OS call 5","at('OS-02.1',5)");
             await Snapshot("os");
+            await Await("no empty check action","!!q('.pick-instruction') && !q('.lesson-action')");
+            await JS("q('[data-probe=\u0022buf:1\u0022]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+            await Await("one byte selected","active().now.focus.startsWith('picked:1|')");
+            await JS("q('[data-probe=\u0022buf:0\u0022]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+            await Await("two bytes selected","active().now.focus.startsWith('picked:0,1|')");
+            await JS("q('.lesson-action').click()");
+            await Await("valid bytes accepted","q('.lesson-copy .correct') && active().now.attempts.at(-1)?.ok");
+            await Snapshot("os-checked");
             await JS("q('[data-tab=co]').click()");
             await Await("CO retains cycle","at('CO-6F',5)");
             await JS("key('k',true)");
             await Await("Ctrl+K","q('.modal-directory[open] input[type=search]') && all('[data-route]').length>20");
             await JS("click('关闭')");
             await Await("course closed","!q('dialog')");
+            await JS("click('更多操作')");
+            await Await("app menu open","q('.app-menu .action-list:popover-open')");
             await JS("click('快捷键')");
             await Await("desktop shortcuts in help","q('.modal-keys') && all('.desktop-key').length===2");
             await JS("click('关闭')");

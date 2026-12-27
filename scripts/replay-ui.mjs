@@ -13,6 +13,7 @@ export async function replayUI(page){
    await el('#app[data-id="'+id+'"] .graph').waitFor()
  }
  await page.goto(url())
+ await click('完整实验')
  await el('#app[data-id="OS-A"] .graph').waitFor()
  await find('05.1','OS-05.1')
  await tick(2)

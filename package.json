@@ -1,7 +1,7 @@
 {
   "name": "cost-lab",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -13,6 +13,7 @@
     "package:offline": "npm run standalone && npm run examples && python scripts/package-offline.py",
     "test:package": "node scripts/portable-ui.mjs --package",
     "test:course-ui": "node scripts/course-ui.mjs",
+    "test:clarity": "node --import tsx scripts/clarity-ui.mjs && node --import tsx scripts/pointing-ui.mjs && node --import tsx scripts/idea-check.mjs",
     "test:portable": "node scripts/portable-ui.mjs",
     "coverage:course": "tsx scripts/coverage.ts"
   },

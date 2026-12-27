@@ -13,7 +13,7 @@ export function PipelineDetails(props:DetailProps){
  if(b.manual&&!b.revealed)return null
  return <>
    <CurrentProbe {...props}/>
-   <div className="om-pl">
+   <details className="pipe-more"><summary>查看流水线细节</summary><div className="om-pl">
      <div className="om-pl-headers">
        {[['regs','级间寄存器'],['edges','依赖时序']].map(([key,title])=>
          <button key={key} aria-expanded={panel===key} aria-controls={id+key} onClick={()=>show(panel===key?'':key)}>
@@ -22,7 +22,7 @@ export function PipelineDetails(props:DetailProps){
      </div>
      <div id={id+'regs'}>{panel==='regs'&&<PipelineRegisters b={b}/>}</div>
      <div id={id+'edges'}>{panel==='edges'&&<PipelineEdges b={b}/>}</div>
-   </div>
+   </div></details>
  </>
 }
 function CurrentProbe({b,open}:DetailProps){

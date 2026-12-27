@@ -1,5 +1,6 @@
 /** Exercise visible inputs on the actual single file. Import models only to check tick and parameter parity. */
 import {launch,url} from './browser.mjs'
+import {action} from './action-controls.mjs'
 import {tsImport} from 'tsx/esm/api'
 import {strict as assert} from 'node:assert'
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
@@ -15,8 +16,10 @@ export function checkBrowser(page,issues){
 }
 const boot=async page=>{
  await page.goto(url(),{waitUntil:'load'})
- await page.locator('#app[data-id="OS-A"]').waitFor()
+ await page.locator('#app[data-view="ideas"][data-id="OS-A"]').waitFor()
  assert.equal(await page.locator('#cost-intro').count(),0,'减少动画设置应直接入台')
+ await action(page,'完整实验')
+ await page.locator('#app[data-view="bench"][data-id="OS-A"] .graph').waitFor()
 }
 async function route(page,id,directory){
  if(directory){
@@ -90,7 +93,7 @@ export async function sweep(browser,{filter='',variants=true,allScreens=true,sho
          const getAt=(r,n)=>r.frames[Math.max(0,Math.min(n??0,r.frames.length-1))]
          const f=getAt(run,lab.cursor)
          if(!main){
-           await page.getByRole('button',{name:'还原',exact:true}).first().click()
+           await action(page,'还原')
          }
          where='初始画布'
          if(shots&&main)await screenshot(id)
@@ -103,8 +106,24 @@ export async function sweep(browser,{filter='',variants=true,allScreens=true,sho
          }
          if(x.graphOverflow>3)data.overflows.push([id,width,x.graphOverflow])
          if(main){
+            where='首个引导动作'
+            const start=await page.evaluate(()=>{
+              const q=s=>document.querySelector(s)
+              const visible=[...document.querySelectorAll('#app button')].filter(el=>!el.closest('.graph,dialog')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden')
+              return {kind:q('.prompt').dataset.guide,buttons:visible.length,label:q('.lesson-action,.pick-instruction')?.innerText}
+            })
+            assert.ok(start.buttons<=20&&start.label?.trim()&&start.kind,id+' 首屏需有明确动作，图外按钮至多 20 个')
+            if(start.kind==='test'){
+              assert.notEqual(start.label,'试答这一步','默认场景应该提示具体任务 '+id)
+              await page.locator('.lesson-action').click()
+              await page.locator('.answerbox').waitFor()
+              assert.equal(await page.locator('.prompt h2').textContent(),f.question.prompt,'试题应与当前帧一致')
+              await page.locator('.lesson-head').getByRole('button',{name:'回到事件'}).click()
+              assert.equal(await page.locator('.answerbox').count(),0)
+            }
             where='手算'
-            await page.locator('.modes button').nth(1).click()
+            if(start.kind==='manual')await page.locator('.lesson-action').click()
+            else await action(page,'手算')
             const m=await pageState(page,{id,withParams:false})
             const mf=getAt(run,lab.manualCursor??lab.cursor)
             assert.equal(m.mode,'manual')
@@ -112,7 +131,7 @@ export async function sweep(browser,{filter='',variants=true,allScreens=true,sho
             assert.equal(await page.locator('.tracebrand output span').count(),1,'手算不能显示总长')
             const expected=mf.question?.answer
             if(expected?.trim().length>=4&&m.manualText?.includes(expected)&&!mf.question.prompt.includes(expected))data.leaks.push([id,mf.question.prompt,expected])
-            await page.getByRole('button',{name:'还原',exact:true}).first().click()
+            await action(page,'还原')
             where='逐帧往返'
             if(run.frames.length>1){
               const at=Math.min(lab.cursor??0,run.frames.length-1),next=at===run.frames.length-1?at-1:at+1
@@ -129,7 +148,7 @@ export async function sweep(browser,{filter='',variants=true,allScreens=true,sho
                 where='预设 '+(j+1)+' '+v.name
                 const params={...lab.defaults,...v.params}
                 const r=execute(lab,params),step=getAt(r,v.cursor??lab.cursor)
-                await page.getByRole('button',{name:'实验预设',exact:true}).click()
+                await action(page,'实验预设')
                 const entry=page.locator('.modal-presets .list-item').nth(j+1)
                 assert.ok((await entry.textContent()).includes(v.name),'预设名称与源码顺序不符，请重新构建 '+id)
                 await entry.click()
@@ -139,9 +158,9 @@ export async function sweep(browser,{filter='',variants=true,allScreens=true,sho
                 assert.deepEqual(y.params,params,'参数没有实际带入画布')
                 data.variants++
               }
-              await page.getByRole('button',{name:'还原',exact:true}).first().click()
+              await action(page,'还原')
             }
-            data.tested.push({id,cases:1+(variants?samples.length:0),tick:f.tick,frames:run.frames.length,unit:run.unit??lab.unit,manual:mf.tick})
+            data.tested.push({id,cases:1+(variants?samples.length:0),tick:f.tick,frames:run.frames.length,unit:run.unit??lab.unit,manual:mf.tick,start})
          }else if(shots&&['CO-6F','OS-A','OS-02.1','CO-5L','CO-3I','OS-05.1','OS-09.2','CO-7D','OS-11.2','OS-B','CO-C3'].includes(id))await screenshot(id+'-'+width)
          count++
        }catch(e){
@@ -149,7 +168,7 @@ export async function sweep(browser,{filter='',variants=true,allScreens=true,sho
          await screenshot('fail-'+id+'-'+width).catch(()=>{})
          await page.keyboard.press('Escape').catch(()=>{})
          await page.goto(url()+'#/'+id).catch(()=>{})
-         await page.getByRole('button',{name:'还原',exact:true}).first().click({timeout:1600}).catch(()=>{})
+         await action(page,'还原',page,{timeout:1600}).catch(()=>{})
        }
        if(main&&(data.tested.length%10===0||data.tested.length===labs.length)){
          console.log('已检查 '+data.tested.length+' 台 / '+data.variants+' 个变式 · 错误 '+data.errors.length)
